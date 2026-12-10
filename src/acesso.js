@@ -79,6 +79,7 @@
         el('span', { 'class': 'pt-light' }, ['restrita', el('span', { 'class': 'pt-ponto', 'aria-hidden': 'true' })])
       ]),
       el('ul', { 'class': 'portao-lista' }, [
+        lado('Estúdio de peças', 'Campanhas, apresentações, e-mails e documentos.'),
         lado('Painel', 'Todos os pedidos de peças, por área e data.'),
         lado('Núcleo da Marca', 'Cores, fontes, logos e regras.'),
         lado('Radar', 'As tendências e o Key Art do ano.')
@@ -87,7 +88,7 @@
     ]);
 
     var lado2 = el('div', { 'class': 'portao-acesso' }, [
-      el('p', { 'class': 'portao-olho', texto: 'Só para o Marketing' }),
+      el('p', { 'class': 'portao-olho', texto: 'Só para o time de Design' }),
       el('h2', { 'class': 'portao-h2', texto: 'Entrar' })
     ]);
 
@@ -143,7 +144,7 @@
     }
     if (mensagem) lado2.appendChild(el('p', { 'class': 'alerta ' + (mensagem.aviso ? 'aviso' : 'erro'), role: 'status', texto: mensagem.texto }));
     lado2.appendChild(el('div', { 'class': 'portao-rodape' }, [
-      el('a', { href: 'index.html', texto: '← Voltar para Criar peça' }),
+      /\/(index\.html)?$/.test(location.pathname) ? null : el('a', { href: 'index.html', texto: '← Voltar para o Estúdio' }),
       el('span', { texto: 'Esqueceu a senha? Fale com o Marketing.' })
     ]));
 

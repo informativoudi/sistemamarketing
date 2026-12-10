@@ -75,7 +75,10 @@
         "foto",
         "mosaico",
         "pilulas",
-        "icones"
+        "icones",
+        "tipografico",
+        "dividido",
+        "fotocheia"
       ],
       "estiloPadrao": "foto",
       "selo": ""
@@ -100,7 +103,10 @@
         "icones",
         "pilulas",
         "mosaico",
-        "foto"
+        "foto",
+        "tipografico",
+        "dividido",
+        "fotocheia"
       ],
       "estiloPadrao": "icones",
       "selo": "Campanha interna"
@@ -158,6 +164,33 @@
         "texto": "petroleo",
         "destaque": "institucional",
         "legenda": "petroleo",
+        "textura": "papel"
+      },
+      "tipografico": {
+        "nome": "Tipográfico",
+        "descricao": "Verde escuro, título gigante e faixa do mosaico; foto opcional num box pequeno.",
+        "fundo": "verdeEscuro",
+        "texto": "branco",
+        "destaque": "citrico",
+        "legenda": "citrico",
+        "textura": "papel"
+      },
+      "dividido": {
+        "nome": "Foto dividida",
+        "descricao": "Foto sangrada em metade da peça (sem foto, o mosaico ocupa o lugar).",
+        "fundo": "petroleo",
+        "texto": "branco",
+        "destaque": "citrico",
+        "legenda": "citrico",
+        "textura": "papel"
+      },
+      "fotocheia": {
+        "nome": "Foto cheia",
+        "descricao": "Foto ocupa a peça inteira e o texto fica sobre um degradê petróleo.",
+        "fundo": "petroleo",
+        "texto": "branco",
+        "destaque": "citrico",
+        "legenda": "citrico",
         "textura": "papel"
       }
     }

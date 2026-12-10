@@ -1,0 +1,131 @@
+{
+  "_sobre": "Apresentações em 16:9 (1920 × 1080). O Design escreve o roteiro em texto simples e o modelo monta capa, divisórias, slides de conteúdo e encerramento com as estruturas da marca. O PowerPoint sai com um slide por página e todos os textos editáveis.",
+  "id": "apresentacao",
+  "nome": "Apresentação",
+  "sigla": "APR",
+  "ativo": true,
+  "modelo": "apresentacao",
+  "largura": 1920,
+  "altura": 1080,
+  "quadro": 1920,
+  "exportar": [
+    "pptx",
+    "pdf"
+  ],
+  "previaPede": [
+    "titulo"
+  ],
+  "revisarLinguagem": false,
+  "campos": [
+    {
+      "id": "visual",
+      "rotulo": "Visual",
+      "tipo": "escolha",
+      "obrigatorio": true,
+      "opcoes": [
+        "Humano por natureza",
+        "Institucional"
+      ],
+      "descricoes": {
+        "Humano por natureza": "Key Art 2027: capa, divisórias e encerramento em petróleo com o mosaico",
+        "Institucional": "Verde da marca, sem mosaico: reuniões, relatórios e resultados"
+      }
+    },
+    {
+      "id": "marca",
+      "rotulo": "Marca",
+      "tipo": "escolha",
+      "obrigatorio": true,
+      "opcoes": [
+        "Unimed Uberlândia",
+        "Grupo Unimed Uberlândia"
+      ],
+      "descricoes": {
+        "Unimed Uberlândia": "Comunicação externa: marca original com o box",
+        "Grupo Unimed Uberlândia": "Conteúdo interno e eventos"
+      }
+    },
+    {
+      "id": "titulo",
+      "rotulo": "Título da apresentação",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max": 90,
+      "ajuda": "Aparece grande na capa. Ex.: Resultados da Atenção Primária 2026."
+    },
+    {
+      "id": "subtitulo",
+      "rotulo": "Subtítulo",
+      "tipo": "texto",
+      "max": 140
+    },
+    {
+      "id": "cabecalho",
+      "rotulo": "Área ou evento",
+      "tipo": "texto",
+      "max": 60,
+      "ajuda": "Vai na capa e no rodapé de todos os slides. Ex.: Marketing e Comunicação."
+    },
+    {
+      "id": "data",
+      "rotulo": "Data",
+      "tipo": "data"
+    },
+    {
+      "id": "roteiro",
+      "rotulo": "Roteiro dos slides",
+      "tipo": "texto-longo",
+      "obrigatorio": false,
+      "max": 30000,
+      "ajuda": "Cada slide começa com \"## Título\". \"# Nome\" cria uma divisória de seção numerada. Abaixo do título: parágrafos viram slide de texto; linhas com \"- \" viram lista; linhas \"número | rótulo\" (de 2 a 6) viram cartões de indicadores; \"> frase\" vira citação (autor na linha \"— Nome\"). **negrito** e *itálico* funcionam.",
+      "exemplo": "# Onde estamos\n\n## Vidas na APS\n14.618 | clientes atendidos\n91% | de satisfação\n13,25 | ICSAP\n\n## Próximos passos\n- Ampliar a busca ativa\n- Novo Espaço + Unimed\n\n> Cuidar é estar perto.\n— Equipe APS",
+      "linhas": 16
+    },
+    {
+      "id": "encerramento",
+      "rotulo": "Frase do encerramento",
+      "tipo": "texto",
+      "max": 40,
+      "ajuda": "Vazio: \"Obrigado\"."
+    },
+    {
+      "id": "contato",
+      "rotulo": "Contato no encerramento",
+      "tipo": "texto",
+      "max": 140
+    }
+  ],
+  "secoes": [
+    {
+      "id": "essencial",
+      "nome": "Capa",
+      "fixa": true,
+      "campos": [
+        "visual",
+        "marca",
+        "titulo",
+        "subtitulo",
+        "cabecalho",
+        "data"
+      ]
+    },
+    {
+      "id": "roteiro",
+      "nome": "Slides",
+      "fixa": true,
+      "campos": [
+        "roteiro"
+      ]
+    },
+    {
+      "id": "fim",
+      "nome": "Encerramento",
+      "campos": [
+        "encerramento",
+        "contato"
+      ],
+      "vazio": "\"Obrigado\" e a marca"
+    }
+  ],
+  "validacoes": {}
+}

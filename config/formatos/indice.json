@@ -65,6 +65,13 @@
       "palavras": "painel smu tv tela"
     },
     {
+      "id": "apresentacao",
+      "nome": "Apresentação",
+      "grupo": "Apresentação · 16:9",
+      "ativo": true,
+      "palavras": "apresentação slides powerpoint ppt deck reunião resultados palestra"
+    },
+    {
       "id": "cartilha-documento",
       "nome": "Cartilha padrão Unimed",
       "grupo": "Documentos",

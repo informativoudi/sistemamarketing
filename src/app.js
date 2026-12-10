@@ -211,9 +211,37 @@
     return s;
   }
 
+  /* Desenho da campanha: escolha visual, com a miniatura de cada layout da Key Art. */
+  var MINI = {
+    'Automático': '<rect x="1" y="1" width="62" height="38" rx="5" fill="none" stroke="#7a8582" stroke-dasharray="3 3"/><path d="M27 20l4-8 4 8-4 8z" fill="#00995d"/><circle cx="42" cy="14" r="2.5" fill="#f47920"/>',
+    'Foto (Master)': '<rect width="64" height="40" rx="5" fill="#00433f"/><rect x="36" y="8" width="22" height="24" rx="4" fill="#9fb8b3"/><rect x="6" y="20" width="22" height="4" fill="#fff"/><rect x="6" y="26" width="16" height="4" fill="#d3d92b"/>',
+    'Mosaico': '<rect width="64" height="40" rx="5" fill="#00433f"/><path d="M38 0h13v13H38z" fill="#d3d92b"/><path d="M51 0a13 13 0 0 1 13 13H51z" fill="#00995d"/><circle cx="44.5" cy="19.5" r="6.5" fill="#f47920"/><path d="M51 13h13v13H51z" fill="#7dcbdb"/><path d="M38 26h13v14H38z" fill="#f9b000"/><path d="M51 40a13 13 0 0 1 13-14v14z" fill="#00995d"/><rect x="6" y="18" width="24" height="4" fill="#fff"/><rect x="6" y="24" width="16" height="4" fill="#d3d92b"/>',
+    'Pílulas e pontos': '<rect width="64" height="40" rx="5" fill="#e9dfd0"/><rect x="40" y="6" width="7" height="18" rx="3.5" fill="#7dcbdb"/><circle cx="54" cy="12" r="5" fill="#d3d92b"/><rect x="38" y="27" width="20" height="7" rx="3.5" fill="#00995d"/><rect x="6" y="18" width="24" height="4" fill="#00433f"/><rect x="6" y="24" width="16" height="4" fill="#00995d"/>',
+    'Ícones': '<rect width="64" height="40" rx="5" fill="#f9b000"/><rect x="34" y="7" width="8" height="10" rx="2" fill="#00433f"/><rect x="44" y="7" width="8" height="10" rx="2" fill="#fff"/><rect x="54" y="7" width="6" height="10" rx="2" fill="#00995d"/><rect x="34" y="20" width="8" height="10" rx="2" fill="#d3d92b"/><rect x="44" y="20" width="8" height="10" rx="2" fill="#f4aab8"/><rect x="6" y="14" width="22" height="4" fill="#00433f"/><rect x="6" y="20" width="14" height="4" fill="#00995d"/>',
+    'Tipográfico': '<rect width="64" height="40" rx="5" fill="#005941"/><rect x="6" y="10" width="46" height="8" fill="#fff"/><rect x="6" y="20" width="32" height="8" fill="#d3d92b"/><path d="M0 33h11v7H5a5 5 0 0 1-5-5z" fill="#f47920"/><path d="M11 33h11v7H11z" fill="#7dcbdb"/><path d="M22 33h11v7H22z" fill="#00995d"/><path d="M33 33h11v7H33z" fill="#f9b000"/><path d="M44 33h11v7H44z" fill="#d3d92b"/><path d="M55 33h9v2a5 5 0 0 1-5 5h-4z" fill="#00433f"/>',
+    'Foto dividida': '<rect width="64" height="40" rx="5" fill="#00433f"/><path d="M34 0h25a5 5 0 0 1 5 5v30a5 5 0 0 1-5 5H34V8a8 8 0 0 1 0 0z" fill="#9fb8b3"/><rect x="6" y="16" width="20" height="4" fill="#fff"/><rect x="6" y="22" width="14" height="4" fill="#d3d92b"/>',
+    'Foto cheia': '<defs><linearGradient id="mg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#00433f"/><stop offset=".7" stop-color="#00433f" stop-opacity="0"/></linearGradient></defs><rect width="64" height="40" rx="5" fill="#9fb8b3"/><rect width="64" height="40" rx="5" fill="url(#mg)"/><rect x="6" y="24" width="26" height="4" fill="#fff"/><rect x="6" y="30" width="16" height="4" fill="#d3d92b"/>'
+  };
+  function campoLayout(c, caixa, id) {
+    caixa.classList.add('largo');
+    var rotulo = el('span', { id: id + '-r', 'class': 'rot' }, [c.rotulo]);
+    var grupo = el('div', { 'class': 'layouts', role: 'radiogroup', 'aria-labelledby': id + '-r' });
+    c.opcoes.forEach(function (op, i) {
+      var mini = el('span', { 'class': 'mini', 'aria-hidden': 'true' });
+      mini.innerHTML = '<svg viewBox="0 0 64 40" width="100%" height="100%">' + (MINI[op] || MINI['Automático']) + '</svg>';
+      grupo.appendChild(el('label', { title: (c.descricoes && c.descricoes[op]) || op }, [
+        el('input', { type: 'radio', name: c.id, value: op, checked: i === 0 }),
+        el('span', { 'class': 'opcao' }, [mini, el('b', { texto: op }), c.descricoes && c.descricoes[op] ? el('small', { texto: c.descricoes[op] }) : null])
+      ]));
+    });
+    caixa.appendChild(rotulo); caixa.appendChild(grupo);
+    if (c.ajuda) caixa.appendChild(el('p', { 'class': 'ajuda', texto: c.ajuda }));
+    return caixa;
+  }
+
   function montarCampo(c) {
     var id = 'f-' + c.id;
-    var caixa = el('div', { 'class': 'campo' + (LARGOS[c.id] ? ' largo' : ''), 'data-campo': c.id });
+    var caixa = el('div', { 'class': 'campo' + (LARGOS[c.id] || c.tipo === 'texto-longo' || c.largo ? ' largo' : ''), 'data-campo': c.id });
     var rotulo = el('label', { 'for': id }, [el('span', {}, [c.rotulo + ' ', c.obrigatorio ? null : el('span', { 'class': 'opc', texto: '(opcional)' })])]);
     var entrada;
 
@@ -238,6 +266,7 @@
         c.amostras[x.nome] = [x.fundo, x.texto, x.destaque].map(function (k) { return KA.corDe(estado.tendencias, k); });
       });
     }
+    if (c.tipo === 'escolha' && c.visual === 'layout') return campoLayout(c, caixa, id);
     if (c.tipo === 'escolha') {
       var grupo = el('div', { 'class': 'temas', role: 'radiogroup', 'aria-labelledby': id + '-r' });
       if (c.amostras) grupo.classList.add('paletas');
@@ -263,7 +292,7 @@
     if (c.tipo === 'noticias') return campoNoticias(c, caixa);
     if (c.tipo === 'arquivo') return campoArquivo(c, caixa, id);
     if (c.tipo === 'imagens-documento') return campoImagensDocumento(c, caixa, id);
-    if (c.tipo === 'texto-longo') entrada = el('textarea', { id: id, name: c.id, rows: 8 });
+    if (c.tipo === 'texto-longo') entrada = el('textarea', { id: id, name: c.id, rows: c.linhas || 8, placeholder: c.exemplo || '' });
     else entrada = el('input', { id: id, name: c.id, type: c.tipo === 'data' ? 'date' : c.tipo === 'hora' ? 'time' : c.tipo === 'link' ? 'url' : 'text', placeholder: c.tipo === 'link' ? 'https://' : '' });
     var cont = contador(c, entrada);
     if (cont) rotulo.appendChild(cont);
@@ -1769,5 +1798,15 @@
       else mostrarQuem(false);
     }
   }
-  iniciar();
+  // Estúdio do Design: só abre com o login do Marketing (mesmo acesso da área restrita).
+  window.UnimedAcesso.proteger({
+    pagina: 'index.html',
+    aoLiberar: function (ctx) {
+      if (ctx && ctx.nome) {
+        var q = ler(CHAVE_QUEM) || {};
+        if (!q.nome) { q.nome = ctx.nome; gravar(CHAVE_QUEM, q); }
+      }
+      return iniciar();
+    }
+  });
 })();

@@ -44,7 +44,7 @@
     var fb = reservada ? H - mb : H;                       // fim da área usável
     var mbT = reservada ? mb + Math.round(m * 0.6) : mb;   // margem inferior do texto
     var inv = /^Invert/i.test(lado || '');
-    var g = { W: W, H: H, m: m, mt: mt, mb: mb, mbT: mbT, fb: fb, tipo: tipo, campanha: !!campanha, inv: inv && !campanha && !!temImagem };
+    var g = { W: W, H: H, m: m, mt: mt, mb: mb, mbT: mbT, fb: fb, tipo: tipo, campanha: !!campanha, inv: inv && !campanha && !!temImagem, ladoInv: inv };
     mb = mbT;
     // Campanha: desenho da Key Art 2027 (src/modelos/keyart-2027.js), por estilo.
     if (campanha) return raiz.UnimedKeyArt.geometria(g, typeof campanha === 'object' ? campanha : { estilo: 'foto' }, temImagem);
@@ -123,6 +123,10 @@
       mote: l.mote || (marca.rodape && marca.rodape.mote) || '',
       tematica: tem ? tem.id : '', itensPadrao: tem ? tem.itens : null
     };
+    // Acabamento pedido pelo Design: quanto da prova de processo aparece.
+    var acab = String((dados && dados.acabamento) || '');
+    if (/^Sem marcas/i.test(acab)) { cp.prova = false; if (porque) porque.push('Acabamento sem marcas de processo → sem grade, marcas de corte e legenda técnica.'); }
+    if (/^Limpo/i.test(acab)) { cp.prova = false; cp.usaTextura = false; if (porque) porque.push('Acabamento limpo → sem textura e sem marcas de processo.'); }
     // Cores escolhidas (paleta da campanha ou da marca) mandam; senão, o destaque da campanha se tiver contraste.
     var pl = KA.paletaEscolhida ? KA.paletaEscolhida(t, dados) : null;
     if (pl) {
@@ -177,6 +181,13 @@
       base = g.tipo === 'largo' ? (g.compacto ? 0.17 : 0.14) : g.tipo === 'alto' ? (fino ? 0.13 : 0.115) : 0.11;
     }
     var red = n > 65 ? 0.72 : n > 45 ? 0.85 : 1;
+    if (campanha) {
+      // Escala por desenho (o tipográfico é o título) e o ajuste fino pedido pelo Design.
+      red *= { tipografico: 1.4, dividido: g.tipo === 'largo' ? 0.92 : 1.05, fotocheia: 1.05 }[campanha.estilo] || 1;
+      var escTit = { Menor: 0.84, Maior: 1.18 }[dados.tamanhoTitulo] || 1;
+      if (escTit !== 1) porque.push('Tamanho do título: ' + dados.tamanhoTitulo.toLowerCase() + ' (× ' + String(escTit).replace('.', ',') + ').');
+      red *= escTit;
+    }
     var dataInfo = null;
     if (dados.data) {
       var d = String(dados.data).split('-');

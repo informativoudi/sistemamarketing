@@ -255,7 +255,10 @@
     try {
       await carregar('pptx');
       var win = m.quadro.contentWindow;
-      var base = m.cartao.getBoundingClientRect();
+      // Apresentação (ou qualquer peça com [data-x="pagina"]): uma página vira um slide.
+      var paginas = Array.prototype.slice.call(m.doc.querySelectorAll('[data-x="pagina"]')).filter(function (p) { return p.getBoundingClientRect().height > 0; });
+      var alvos = paginas.length ? paginas : [m.cartao];
+      var base = alvos[0].getBoundingClientRect();
       var W = base.width * PX, H = base.height * PX;
       var P = new raiz.PptxGenJS();
       P.defineLayout({ name: 'EMAIL', width: W, height: H });
@@ -263,13 +266,15 @@
       P.author = info.autor || 'Unimed Uberlândia';
       P.company = 'Unimed Uberlândia';
       P.title = nome;
-      var s = P.addSlide();
-      s.background = { color: 'FFFFFF' };
       var fonte = info.fonte || 'Arial';
       fonteAtual = fonte;
-
-      var itens = m.cartao.querySelectorAll('[data-x]');
-      var lista = [m.cartao].concat(Array.prototype.slice.call(itens));
+      for (var pg = 0; pg < alvos.length; pg++) {
+      var alvo = alvos[pg];
+      base = alvo.getBoundingClientRect();
+      var s = P.addSlide();
+      s.background = { color: 'FFFFFF' };
+      var itens = alvo.querySelectorAll('[data-x]');
+      var lista = [alvo].concat(Array.prototype.slice.call(itens));
       for (var i = 0; i < lista.length; i++) {
         var el = lista[i];
         var tipo = el.getAttribute('data-x');
@@ -278,7 +283,7 @@
         var x = (r.left - base.left) * PX, y = (r.top - base.top) * PX, w = r.width * PX, h = r.height * PX;
         var st = win.getComputedStyle(el);
 
-        if (tipo === 'caixa' || tipo === 'email' || tipo === 'peca') {
+        if (tipo === 'caixa' || tipo === 'email' || tipo === 'peca' || tipo === 'pagina') {
           var cor = hex(st.backgroundColor);
           if (!cor) { await fundoImagem(el, st, s, x, y, w, h); continue; } // ex.: textura por cima da peça
           var raio = parseFloat(st.borderTopLeftRadius) || 0;
@@ -319,7 +324,10 @@
           });
         }
       }
-      if (info.codigo) s.addNotes('Peça ' + info.codigo + ' gerada no Gerador de Peças da Unimed Uberlândia. Ajustes feitos aqui não alteram o registro oficial.');
+      var nota = alvo.getAttribute('data-notas');
+      if (nota) s.addNotes(nota);
+      else if (info.codigo) s.addNotes('Peça ' + info.codigo + ' gerada no Gerador de Peças da Unimed Uberlândia. Ajustes feitos aqui não alteram o registro oficial.');
+      }
       await P.writeFile({ fileName: nome + '.pptx' });
     } finally { m.sair(); }
   }

@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gerador de Peças · Unimed Uberlândia</title>
+<title>Estúdio de Peças · Unimed Uberlândia</title>
+<meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="src/ui.css">
 </head>
 <body>
 <header class="topo">
   <img src="assets/logos/unimed-box-verde.svg" alt="Unimed Uberlândia">
-  <nav aria-label="Seções"><a href="index.html" aria-current="page">Criar peça</a><a href="painel.html" class="restrito">Área restrita</a></nav>
+  <nav aria-label="Área do Design" id="menu-restrito"></nav>
 </header>
 
 <main class="casca">
+  <section id="portao" class="portao" hidden></section>
+  <div id="conteudo-restrito" hidden>
   <section class="boasvindas" id="boasvindas" hidden>
     <p class="etapa">Antes de começar</p>
     <h1>Olá! <span>Quem está pedindo?</span></h1>
@@ -118,13 +121,16 @@
       <details class="porque-caixa" id="porque-caixa" hidden><summary>Por que ficou assim?</summary><ul class="porque" id="porque"></ul></details>
     </aside>
   </section>
+  </div>
 </main>
 
+<script src="src/acesso.js"></script>
 <script src="src/motor.js"></script>
 <script src="src/modelos/email-marketing.js"></script>
 <script src="src/modelos/keyart-2027.js"></script>
 <script src="src/modelos/peca-fixa.js"></script>
 <script src="src/modelos/cartilha.js"></script>
+<script src="src/modelos/apresentacao.js"></script>
 <script src="src/modelos/campanha-kit.js"></script>
 <script src="src/modelos/carrossel.js"></script>
 <script src="src/modelos/flyer.js"></script>

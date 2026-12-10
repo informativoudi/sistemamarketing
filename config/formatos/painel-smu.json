@@ -98,15 +98,51 @@
         "Foto (Master)",
         "Mosaico",
         "Pílulas e pontos",
-        "Ícones"
+        "Ícones",
+        "Tipográfico",
+        "Foto dividida",
+        "Foto cheia"
       ],
       "descricoes": {
-        "Automático": "O padrão da linha: externa usa Foto (Master); interna usa Ícones",
-        "Foto (Master)": "Fundo petróleo, foto no quadro box com marcas de corte",
-        "Mosaico": "Fundo petróleo com o mosaico de formas",
-        "Pílulas e pontos": "Papel claro, pílulas, retícula e o símbolo em 3D",
-        "Ícones": "Fundo amarelo e cards com ícones de linha"
-      }
+        "Automático": "O padrão da linha e da campanha",
+        "Foto (Master)": "Foto no quadro box, marcas de corte e FIG.",
+        "Mosaico": "Mosaico de formas da Key Art",
+        "Pílulas e pontos": "Papel claro, pílulas, retícula e símbolo 3D",
+        "Ícones": "Fundo amarelo e cards com ícones",
+        "Tipográfico": "Título gigante como imagem, faixa de mosaico",
+        "Foto dividida": "Foto sangrada em metade da peça",
+        "Foto cheia": "Foto ocupa a peça, texto sobre degradê"
+      },
+      "visual": "layout"
+    },
+    {
+      "id": "acabamento",
+      "rotulo": "Acabamento",
+      "tipo": "escolha",
+      "obrigatorio": false,
+      "opcoes": [
+        "Completo",
+        "Sem marcas de processo",
+        "Limpo"
+      ],
+      "descricoes": {
+        "Completo": "Grade, marcas de corte, FIG. e textura de papel",
+        "Sem marcas de processo": "Mantém a textura, tira grade, marcas e legenda técnica",
+        "Limpo": "Sem textura e sem marcas: só cor, forma e foto"
+      },
+      "ajuda": "Quanto da prova de processo da Key Art aparece na peça."
+    },
+    {
+      "id": "tamanhoTitulo",
+      "rotulo": "Tamanho do título",
+      "tipo": "escolha",
+      "obrigatorio": false,
+      "opcoes": [
+        "Automático",
+        "Menor",
+        "Maior"
+      ],
+      "ajuda": "Ajusta a escala do título em todas as peças. O encaixe automático ainda reduz se não couber."
     },
     {
       "id": "itens",
@@ -215,6 +251,8 @@
         "campanha",
         "cores",
         "estilo",
+        "tamanhoTitulo",
+        "acabamento",
         "itens"
       ],
       "vazio": "Automático, pela linha da campanha",
