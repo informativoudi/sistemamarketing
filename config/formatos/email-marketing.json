@@ -396,7 +396,8 @@
     "html",
     "png",
     "pdf",
-    "pptx"
+    "pptx",
+    "docx"
   ],
   "_exportar": "HTML só no e-mail (e na newsletter): é o que vai para a ferramenta de disparo."
 }

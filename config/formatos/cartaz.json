@@ -10,7 +10,10 @@
   "exportar": [
     "pdf",
     "png",
-    "jpg"
+    "jpg",
+    "pptx",
+    "docx",
+    "htmlpagina"
   ],
   "escalaImagem": 1,
   "previaPede": [
@@ -368,7 +371,10 @@
       "exportar": [
         "pdf",
         "png",
-        "jpg"
+        "jpg",
+        "pptx",
+        "docx",
+        "htmlpagina"
       ],
       "_descricao": "Mural, recepção, elevador · PDF com 3 mm de sangria e marcas de corte",
       "sangria": 3
@@ -383,7 +389,10 @@
       "exportar": [
         "pdf",
         "png",
-        "jpg"
+        "jpg",
+        "pptx",
+        "docx",
+        "htmlpagina"
       ],
       "_descricao": "Quadro de avisos, porta · PDF com 3 mm de sangria e marcas de corte",
       "sangria": 3
@@ -398,7 +407,10 @@
       "exportar": [
         "pdf",
         "png",
-        "jpg"
+        "jpg",
+        "pptx",
+        "docx",
+        "htmlpagina"
       ],
       "_descricao": "Balcão, mesa · PDF com 3 mm de sangria e marcas de corte",
       "sangria": 3

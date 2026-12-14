@@ -45,8 +45,21 @@
   /* ---------- Roteiro → lista de slides ---------- */
   var LISTA = /^\s*(?:[-•*–]|\d+[.)])\s+/;
   var INDICADOR = /^(.{1,22}?)\s*\|\s*(.{1,80})$/;
+  var NUMERO = /^((?:R\$\s?)?[+\-]?\d[\d.,]*\d\s?(?:%|mil|mi|bi|x)?|(?:R\$\s?)?[+\-]?\d\s?(?:%|mil|mi|bi|x)?)\s+(.{3,70})$/i;
+  /* Texto sem marcações (colado ou vindo do Word): linha curta sozinha vira título de slide.
+     Nada do texto muda; só ganha os marcadores "##" onde já havia um título. */
+  function estruturar(roteiro) {
+    var t = String(roteiro || '').replace(/\r\n?/g, '\n');
+    if (/^\s*#{1,2}\s+\S/m.test(t)) return t;
+    var partes = t.split(/\n[ \t]*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+    return partes.map(function (p, i) {
+      var pu = puro(p);
+      var titulo = p.indexOf('\n') < 0 && pu.length <= 80 && !/[.!?;,:…]$/.test(pu) && !LISTA.test(p) && i < partes.length - 1;
+      return titulo ? '## ' + p : p;
+    }).join('\n\n');
+  }
   function ler(roteiro) {
-    var linhas = String(roteiro || '').replace(/\r\n?/g, '\n').split('\n');
+    var linhas = estruturar(roteiro).split('\n');
     var slides = [], atual = null, soltas = 0;
     linhas.forEach(function (l) {
       var t = l.trim();
@@ -60,7 +73,7 @@
       if (s.tipo !== 'conteudo') return;
       var cheias = s.linhas.map(function (l) { return l.trim(); }).filter(Boolean);
       if (!cheias.length) { s.tipo = 'titulo'; return; }
-      var ind = cheias.map(function (l) { return INDICADOR.exec(l); });
+      var ind = cheias.map(function (l) { return INDICADOR.exec(l) || NUMERO.exec(puro(l.replace(LISTA, ''))); });
       if (cheias.length >= 2 && cheias.length <= 6 && ind.every(Boolean)) {
         s.tipo = 'indicadores'; s.itens = ind.map(function (x) { return { valor: x[1].trim(), rotulo: x[2].trim() }; }); return;
       }
@@ -74,6 +87,7 @@
       var itens = cheias.filter(function (l) { return LISTA.test(l); });
       if (itens.length) {
         s.tipo = 'lista';
+        s.numerada = itens.every(function (l) { return /^\s*\d+[.)]\s+/.test(l); });
         s.itens = itens.map(function (l) { return l.replace(LISTA, ''); });
         s.intro = cheias.filter(function (l) { return !LISTA.test(l); }).join(' ');
         return;
@@ -81,7 +95,26 @@
       s.tipo = 'texto';
       s.paragrafos = s.linhas.join('\n').split(/\n\s*\n/).map(function (p) { return limpar(p.replace(/\n/g, ' ')); }).filter(Boolean);
     });
-    return { slides: slides, soltas: soltas };
+    // Slides com texto demais viram dois ou mais, com o mesmo título (o texto não é cortado nem resumido).
+    var final = [];
+    slides.forEach(function (s) {
+      if (s.tipo === 'texto') {
+        var grupos = [[]], tam = 0;
+        s.paragrafos.forEach(function (p) {
+          var n = puro(p).length;
+          if (tam && tam + n > 620) { grupos.push([]); tam = 0; }
+          grupos[grupos.length - 1].push(p); tam += n;
+        });
+        grupos.forEach(function (g, i) { final.push(Object.assign({}, s, { paragrafos: g, parte: grupos.length > 1 ? i + 1 : 0, partes: grupos.length })); });
+        return;
+      }
+      if (s.tipo === 'lista' && s.itens.length > 8) {
+        for (var i = 0; i < s.itens.length; i += 8) final.push(Object.assign({}, s, { itens: s.itens.slice(i, i + 8), intro: i ? '' : s.intro, numerada: s.numerada, inicio: i }));
+        return;
+      }
+      final.push(s);
+    });
+    return { slides: final, soltas: soltas };
   }
 
   /* ---------- Decisão ---------- */
@@ -89,15 +122,32 @@
     var porque = [];
     var ka = !/^Institucional/i.test(dados.visual || '');
     var r = ler(dados.roteiro);
+    var comIcones = !/sem/i.test(dados.icones || ''), comEspacos = !/sem/i.test(dados.espacos || '');
+    var Ic = raiz.UnimedIcones, espacos = 0, premium = { destaque: 0, cartoes: 0, passos: 0 };
+    r.slides.forEach(function (s, i) {
+      if (s.titulo && comIcones && Ic) s.icone = Ic.escolher(s.titulo, 'documento');
+      if (s.tipo === 'texto' && s.paragrafos.length === 1 && puro(s.paragrafos[0]).length <= 170 && !(s.partes > 1)) { s.tipo = 'destaque'; premium.destaque++; return; }
+      if (s.tipo === 'lista' && s.numerada && s.itens.length >= 2 && s.itens.length <= 5 && s.itens.every(function (x) { return puro(x).length <= 110; })) { s.tipo = 'passos'; premium.passos++; return; }
+      if (s.tipo === 'lista' && s.itens.length >= 2 && s.itens.length <= 6 && puro(s.intro || '').length <= 140 && s.itens.every(function (x) { return puro(x).length <= 100; })) {
+        s.tipo = 'cartoes'; premium.cartoes++;
+        if (Ic) s.icones = s.itens.map(function (x) { return comIcones ? Ic.escolher(x, 'check') : 'check'; });
+        return;
+      }
+      if (s.tipo === 'texto' && comEspacos && puro(s.paragrafos.join(' ')).length <= 520) { s.comImagem = true; espacos++; }
+    });
     var lista = [{ tipo: 'capa' }].concat(r.slides);
     if (limpar(dados.encerramento) || lista.length > 1) lista.push({ tipo: 'encerramento' });
     var sec = 0;
     lista.forEach(function (s, i) { s.n = i + 1; if (s.tipo === 'divisoria') s.secao = ++sec; });
     var conta = {};
     lista.forEach(function (s) { conta[s.tipo] = (conta[s.tipo] || 0) + 1; });
-    var nomes = { capa: 'capa', divisoria: 'divisória', texto: 'texto', lista: 'lista', indicadores: 'indicadores', citacao: 'citação', titulo: 'só título', encerramento: 'encerramento' };
+    var nomes = { capa: 'capa', divisoria: 'divisória', texto: 'texto', lista: 'lista', indicadores: 'indicadores', citacao: 'citação', titulo: 'só título', encerramento: 'encerramento', destaque: 'frase em destaque', cartoes: 'cartões com ícone', passos: 'passo a passo' };
     porque.push(lista.length + ' slides: ' + Object.keys(conta).map(function (k) { return conta[k] + ' de ' + nomes[k]; }).join(', ') + '.');
     porque.push(ka ? 'Visual Humano por natureza → Key Art 2027 na capa, nas divisórias e no encerramento; slides de conteúdo claros.' : 'Visual institucional → verde da marca, sem mosaico.');
+    if (premium.destaque || premium.cartoes || premium.passos) porque.push('Layout premium: ' + [premium.destaque ? premium.destaque + ' frase(s) curta(s) em destaque, com espaço em volta' : '', premium.cartoes ? premium.cartoes + ' lista(s) curta(s) em cartões com ícone' : '', premium.passos ? premium.passos + ' lista(s) numerada(s) em passo a passo' : ''].filter(Boolean).join('; ') + '. O texto continua o mesmo.');
+    if (comIcones) porque.push('Cada título ganhou um ícone pelo assunto (desligue em "Ícones").');
+    if (espacos) porque.push(espacos + ' slide(s) de texto curto com espaço reservado para imagem: troque pela foto no PowerPoint.');
+    if (r.slides.some(function (x) { return x.partes > 1; })) porque.push('Slides com texto demais foram divididos em dois, com o mesmo título (nada foi cortado).');
     if (r.soltas) porque.push(r.soltas + (r.soltas > 1 ? ' linhas antes do primeiro título ficaram de fora' : ' linha antes do primeiro título ficou de fora') + ': comece cada slide com ## Título.');
     var marcaLogo = /Grupo/i.test(dados.marca || '') ? 'interno' : 'externo';
     var logo = marca.logos[marcaLogo];
@@ -212,7 +262,64 @@
       h.push(titulo(s.titulo, MX, 520, 1500, C.tinta, 120));
     }
 
-    if (s.tipo === 'texto') {
+    var icone = function (nome, x, y, tam, cor) {
+      var Ic = raiz.UnimedIcones; if (!Ic || !nome) return '';
+      return '<img data-x="img" alt="" src="' + Ic.dataUrl(nome, cor || C.tinta) + '" style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + tam + 'px;height:' + tam + 'px;">';
+    };
+    var espaco = function (x, y, w, hh) {
+      return '<div data-x="caixa" style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + hh + 'px;box-sizing:border-box;border:3px dashed ' + (ctx.ka ? '#8fd9b8' : C.borda) + ';border-radius:' + BOX(48) + ';background:#eef6f1;"></div>' +
+        icone('imagem', x + w / 2 - 36, y + hh / 2 - 70, 72, C.acento) +
+        texto('p', x + 40, y + hh / 2 + 20, w - 80, 'font-size:26px;line-height:1.25;font-weight:700;text-align:center;color:' + C.tinta + ';', 'Espaço para imagem') +
+        texto('p', x + 40, y + hh / 2 + 60, w - 80, 'font-size:20px;line-height:1.3;text-align:center;color:' + C.suave + ';', 'Troque pela foto ou ilustração no PowerPoint');
+    };
+
+    if (s.tipo === 'destaque') {
+      // Frase curta com muito respiro: tipografia grande, ícone no box da marca e formas suaves.
+      if (s.icone) { h.push(caixa(MX, 150, 110, 110, ctx.ka ? C.P.citrico : C.destaque, 32)); h.push(icone(s.icone, MX + 27, 177, 56, C.tinta)); }
+      h.push(texto('p', MX, 310, 1000, 'font-size:26px;line-height:1.2;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:' + C.acento + ';', esc(puro(s.titulo))));
+      var tp = puro(s.paragrafos[0]).length > 110 ? 64 : 80;
+      h.push(texto('p', MX, 370, 1240, 'font-family:' + ctx.slab + ';font-size:' + tp + 'px;line-height:1.12;font-weight:700;letter-spacing:-1px;color:' + C.tinta + ';', rico(s.paragrafos[0], C.acento)));
+      h.push(caixa(1520, 0, 400, 400, ctx.ka ? '#e6f2ea' : '#eef3ef', 0, 'border-radius:0 0 0 200px;'));
+      h.push(caixa(1640, 760, 280, 320, ctx.ka ? C.P.citrico : C.destaque, 0, 'border-radius:140px 0 0 0;opacity:.9;'));
+    }
+
+    if (s.tipo === 'cartoes') {
+      h.push(titulo(s.titulo, MX, 120, 1300));
+      if (s.icone) h.push(icone(s.icone, W - MX - 72, 128, 72, C.acento));
+      var ty = 330;
+      if (s.intro) { h.push(texto('p', MX, ty, 1500, 'font-size:30px;line-height:1.4;color:' + C.suave + ';', rico(s.intro, C.tinta))); ty += 100; }
+      var nc = s.itens.length <= 3 ? s.itens.length : (s.itens.length === 4 ? 2 : 3), nl = Math.ceil(s.itens.length / nc);
+      var gp = 32, cw2 = Math.floor((W - 2 * MX - gp * (nc - 1)) / nc), chh = Math.min(nl === 1 ? 460 : 280, Math.floor((H - 140 - ty - gp * (nl - 1)) / nl));
+      s.itens.forEach(function (it, i) {
+        var cx = MX + (i % nc) * (cw2 + gp), cy = ty + Math.floor(i / nc) * (chh + gp);
+        h.push(caixa(cx, cy, cw2, chh, C.cartao, 40, 'border:3px solid ' + (ctx.ka ? '#c4ebd9' : C.borda) + ';box-sizing:border-box;'));
+        h.push('<div data-x="caixa" style="position:absolute;left:' + (cx + 40) + 'px;top:' + (cy + 40) + 'px;width:76px;height:76px;border-radius:50%;background:' + (ctx.ka ? '#e6f6ef' : '#eef3ef') + ';"></div>');
+        h.push(icone((s.icones || [])[i] || 'check', cx + 58, cy + 58, 40, C.acento));
+        var fsz = puro(it).length > 70 ? 28 : 32;
+        h.push(texto('p', cx + 40, cy + 146, cw2 - 80, 'font-size:' + fsz + 'px;line-height:1.3;font-weight:600;color:' + C.corpo + ';', rico(it, C.tinta)));
+      });
+    }
+
+    if (s.tipo === 'passos') {
+      h.push(titulo(s.titulo, MX, 120, 1400));
+      var np = s.itens.length, larg = W - 2 * MX, pw = larg / np, ly = 470;
+      h.push(caixa(MX + pw / 2, ly + 43, larg - pw, 6, ctx.ka ? '#c4ebd9' : C.borda, 0));
+      s.itens.forEach(function (it, i) {
+        var px = MX + i * pw;
+        h.push('<div data-x="caixa" style="position:absolute;left:' + (px + pw / 2 - 46) + 'px;top:' + ly + 'px;width:92px;height:92px;border-radius:50%;background:' + (i === np - 1 ? (ctx.ka ? C.P.citrico : C.destaque) : C.acento) + ';"></div>');
+        h.push(texto('p', px + pw / 2 - 46, ly + 18, 92, 'font-size:44px;line-height:56px;font-weight:900;text-align:center;color:' + (i === np - 1 ? C.tinta : '#ffffff') + ';', String((s.inicio || 0) + i + 1)));
+        h.push(texto('p', px + 24, ly + 140, pw - 48, 'font-size:30px;line-height:1.3;font-weight:600;text-align:center;color:' + C.corpo + ';', rico(it, C.tinta)));
+      });
+    }
+
+    if (s.tipo === 'texto' && s.comImagem) {
+      // Texto curto + espaço de imagem sangrando à direita (espaço negativo do lado do texto).
+      h.push(titulo(s.titulo, MX, 150, 900));
+      if (s.icone) h.push(icone(s.icone, MX, 92, 44, C.acento));
+      h.push(texto('div', MX, 400, 860, 'font-size:34px;line-height:1.5;font-weight:400;color:' + C.corpo + ';', s.paragrafos.map(function (p) { return '<p style="margin:0 0 28px;">' + rico(p, C.tinta) + '</p>'; }).join('')));
+      h.push(espaco(1100, 0, W - 1100, H));
+    } else if (s.tipo === 'texto') {
+      if (s.icone) h.push(icone(s.icone, W - MX - 64, 132, 64, C.acento));
       h.push(titulo(s.titulo, MX, 120, 1300));
       var total = s.paragrafos.join(' ').length;
       var fs = total > 900 ? 26 : total > 550 ? 30 : 36;
@@ -231,6 +338,7 @@
 
     if (s.tipo === 'lista') {
       h.push(titulo(s.titulo, MX, 120, 1400));
+      if (s.icone) h.push(icone(s.icone, W - MX - 64, 132, 64, C.acento));
       var y0 = 340;
       if (s.intro) { h.push(texto('p', MX, y0, 1400, 'font-size:32px;line-height:1.45;color:' + C.suave + ';', rico(s.intro, C.tinta))); y0 += 120; }
       var cols = s.itens.length >= 6 ? 2 : 1, porCol = Math.ceil(s.itens.length / cols);
@@ -261,7 +369,7 @@
     }
 
     if (!escuro) h.push(rodape(C.suave));
-    if (!escuro && ctx.ka) h.push(caixa(W - MX - 60, 88, 60, 60, C.P.laranja, 0));
+    if (!escuro && ctx.ka && !s.icone && !s.comImagem) h.push(caixa(W - MX - 60, 88, 60, 60, C.P.laranja, 0));
     var nota = s.tipo === 'capa' ? 'Capa' : s.tipo === 'encerramento' ? 'Encerramento' : (s.titulo ? puro(s.titulo) : '');
     return '<section data-x="pagina" data-notas="' + esc('Slide ' + s.n + (nota ? ' · ' + nota : '') + (ctx.codigo ? ' · peça ' + ctx.codigo : '')) + '" style="position:relative;width:' + W + 'px;height:' + H + 'px;overflow:hidden;background:' + fundo + ';margin:0 0 40px;">' + h.join('') + '</section>';
   }
@@ -282,5 +390,5 @@
   }
 
   raiz.UnimedModelos = raiz.UnimedModelos || {};
-  raiz.UnimedModelos.apresentacao = { render: render, decidir: decidir, ler: ler };
+  raiz.UnimedModelos.apresentacao = { render: render, decidir: decidir, ler: ler, estruturar: estruturar };
 })(window);

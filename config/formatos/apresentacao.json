@@ -10,7 +10,9 @@
   "quadro": 1920,
   "exportar": [
     "pptx",
-    "pdf"
+    "pdf",
+    "docx",
+    "htmlpagina"
   ],
   "previaPede": [
     "titulo"
@@ -72,12 +74,20 @@
       "tipo": "data"
     },
     {
+      "id": "arquivo",
+      "rotulo": "Importar Word ou PowerPoint",
+      "tipo": "arquivo",
+      "preenche": "roteiro",
+      "modo": "roteiro",
+      "ajuda": "Envie o .docx ou o .pptx e o texto entra no roteiro sem mudanças: títulos viram slides, tópicos viram listas. Depois é só conferir."
+    },
+    {
       "id": "roteiro",
       "rotulo": "Roteiro dos slides",
       "tipo": "texto-longo",
       "obrigatorio": false,
       "max": 30000,
-      "ajuda": "Cada slide começa com \"## Título\". \"# Nome\" cria uma divisória de seção numerada. Abaixo do título: parágrafos viram slide de texto; linhas com \"- \" viram lista; linhas \"número | rótulo\" (de 2 a 6) viram cartões de indicadores; \"> frase\" vira citação (autor na linha \"— Nome\"). **negrito** e *itálico* funcionam.",
+      "ajuda": "Cole o texto como está: linha curta sozinha vira título de slide. Ou use \"## Título\" para cada slide e \"# Nome\" para divisórias. Tópicos com \"- \" (2 a 6 curtos viram cartões; numerados \"1.\" viram passo a passo); \"número | rótulo\" ou \"26.952 clientes\" viram indicadores; \"> frase\" vira citação; parágrafo curto vira frase em destaque. O texto nunca é alterado.",
       "exemplo": "# Onde estamos\n\n## Vidas na APS\n14.618 | clientes atendidos\n91% | de satisfação\n13,25 | ICSAP\n\n## Próximos passos\n- Ampliar a busca ativa\n- Novo Espaço + Unimed\n\n> Cuidar é estar perto.\n— Equipe APS",
       "linhas": 16
     },
@@ -93,6 +103,32 @@
       "rotulo": "Contato no encerramento",
       "tipo": "texto",
       "max": 140
+    },
+    {
+      "id": "icones",
+      "rotulo": "Ícones",
+      "tipo": "escolha",
+      "opcoes": [
+        "Com ícones",
+        "Sem ícones"
+      ],
+      "descricoes": {
+        "Com ícones": "Cada slide ganha um ícone pelo assunto do título",
+        "Sem ícones": "Só texto e formas"
+      }
+    },
+    {
+      "id": "espacos",
+      "rotulo": "Espaços para imagens",
+      "tipo": "escolha",
+      "opcoes": [
+        "Sugerir espaços",
+        "Sem espaços para imagens"
+      ],
+      "descricoes": {
+        "Sugerir espaços": "Slides de texto curto ganham meia tela para uma foto (troque no PowerPoint)",
+        "Sem espaços para imagens": "Só texto"
+      }
     }
   ],
   "secoes": [
@@ -114,8 +150,18 @@
       "nome": "Slides",
       "fixa": true,
       "campos": [
+        "arquivo",
         "roteiro"
       ]
+    },
+    {
+      "id": "premium",
+      "nome": "Ícones e imagens",
+      "campos": [
+        "icones",
+        "espacos"
+      ],
+      "vazio": "Automático"
     },
     {
       "id": "fim",

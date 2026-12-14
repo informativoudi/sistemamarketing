@@ -115,7 +115,7 @@
     if (!t) { var r = document.querySelector('input[name="tamanho"]:checked'); t = r ? r.value : Object.keys(f.tamanhos)[0]; }
     var x = f.tamanhos[t] || f.tamanhos[Object.keys(f.tamanhos)[0]];
     var e = Object.assign({}, f, x);
-    e.quadro = x.largura || f.quadro;
+    e.quadro = x.quadro || x.largura || f.quadro;
     return e;
   }
   function decidir(dados) {
@@ -675,6 +675,15 @@
       var t = $('f-' + (c.alvo || 'texto'));
       if (!t) return;
       var pos = t.selectionStart != null ? t.selectionStart : t.value.length;
+      // Cada imagem aparece uma vez só: se a marcação já está no texto, ela muda de lugar (não duplica).
+      var re = new RegExp('\\n*\\[\\[\\s*imagem\\s+' + n + '\\s*\\]\\]\\n*', 'gi'), mm, tira = 0, v0 = t.value, v1 = '';
+      var ult = 0;
+      while ((mm = re.exec(v0))) {
+        v1 += v0.slice(ult, mm.index) + (mm.index > 0 && re.lastIndex < v0.length ? '\n\n' : '');
+        if (mm.index < pos) tira += Math.min(pos, re.lastIndex) - mm.index - (mm.index > 0 && re.lastIndex < v0.length ? 2 : 0);
+        ult = re.lastIndex;
+      }
+      if (ult) { t.value = v1 + v0.slice(ult); pos = Math.max(0, Math.min(t.value.length, pos - tira)); }
       var antes = t.value.slice(0, pos), depois = t.value.slice(pos);
       var marca = (antes && !/\n\n$/.test(antes) ? (/\n$/.test(antes) ? '\n' : '\n\n') : '') + '[[imagem ' + n + ']]' + (depois && !/^\n\n/.test(depois) ? '\n\n' : '');
       t.value = antes + marca + depois;
@@ -698,7 +707,10 @@
     caixa.appendChild(el('span', { id: id + '-r', 'class': 'rot' }, [c.rotulo + ' ', el('span', { 'class': 'opc', texto: '(opcional, do seu computador)' })]));
     caixa.appendChild(botaoEnviar('+ Enviar imagens', function (img) {
       estado.docImagens.push(img); desenhar();
-      inserir(estado.docImagens.length);
+      // Se o texto já cita essa imagem ([[imagem N]] colado ou vindo do Word), ela fica onde está.
+      var n = estado.docImagens.length, t = $('f-' + (c.alvo || 'texto'));
+      if (!t || !new RegExp('\\[\\[\\s*imagem\\s+' + n + '\\s*\\]\\]', 'i').test(t.value)) inserir(n);
+      else agendarPrevia();
     }, true));
     caixa.appendChild(lista);
     if (c.ajuda) caixa.appendChild(el('span', { 'class': 'ajuda', texto: c.ajuda }));
@@ -709,7 +721,8 @@
   /* ---------- Documento original (Word): o texto entra no campo sem mudar nada ---------- */
   function campoArquivo(c, caixa, id) {
     caixa.classList.add('largo');
-    var inp = el('input', { id: id, type: 'file', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    var aceita = c.aceita || '.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    var inp = el('input', { id: id, type: 'file', accept: aceita });
     var status = el('p', { 'class': 'ajuda', role: 'status' });
     inp.addEventListener('change', async function () {
       var f = inp.files && inp.files[0];
@@ -717,13 +730,31 @@
       status.textContent = 'Lendo ' + f.name + '…';
       try {
         await window.UnimedExportar.carregar('pptx'); // traz o JSZip
-        var texto = await lerDocx(f);
+        var r = await window.UnimedImportar.ler(f, { modo: c.modo || 'texto' });
+        var texto = r.texto, fotos = 0;
+        // Imagens do arquivo (cartilhas): entram na lista "Imagens do documento", na posição em que estavam.
+        if (c.modo !== 'roteiro' && r.imagens && r.imagens.length && estado.docImagens) {
+          var base = estado.docImagens.length;
+          for (var i = 0; i < r.imagens.length; i++) {
+            try {
+              var bl = await (await fetch(r.imagens[i].arquivo)).blob();
+              var img = registrarEnviada(await lerImagemDoComputador(new File([bl], r.imagens[i].nome + '.' + (bl.type.split('/')[1] || 'png'), { type: bl.type })));
+              estado.docImagens.push(img); fotos++;
+            } catch (e) { /* imagem que não dá para usar: fica de fora */ }
+          }
+          if (base) texto = texto.replace(/\[\[imagem (\d+)\]\]/g, function (m, n) { return '[[imagem ' + (Number(n) + base) + ']]'; });
+          if (estado.redesenharDocImagens) estado.redesenharDocImagens();
+        }
         var alvo = $('f-' + (c.preenche || 'texto'));
         if (alvo) { alvo.value = texto; alvo.dispatchEvent(new Event('input', { bubbles: true })); }
+        var nomeArq = f.name.replace(/\.(docx|pptx)$/i, '').replace(/[_-]+/g, ' ');
         var t = $('f-titulo');
-        if (t && !t.value && f.name) { t.value = f.name.replace(/\.docx$/i, '').replace(/[_-]+/g, ' '); t.dispatchEvent(new Event('input', { bubbles: true })); }
-        status.textContent = 'Pronto: o texto de ' + f.name + ' entrou no campo "Conteúdo", sem mudanças. Confira os títulos das seções.';
-      } catch (e) { status.textContent = 'Não consegui ler o arquivo (' + e.message + '). Cole o texto no campo "Conteúdo".'; }
+        if (t && !t.value) { t.value = r.titulo || nomeArq; t.dispatchEvent(new Event('input', { bubbles: true })); }
+        var st = $('f-subtitulo');
+        if (st && !st.value && r.subtitulo) { st.value = r.subtitulo; st.dispatchEvent(new Event('input', { bubbles: true })); }
+        var onde = (estado.formato.campos.filter(function (x) { return x.id === (c.preenche || 'texto'); })[0] || {}).rotulo || 'Conteúdo';
+        status.textContent = 'Pronto: o texto de ' + f.name + ' entrou em "' + onde + '", sem mudanças' + (fotos ? ', com ' + fotos + (fotos === 1 ? ' imagem' : ' imagens') + ' no lugar' : '') + '. Confira os títulos.';
+      } catch (e) { status.textContent = 'Não consegui ler o arquivo (' + e.message + '). Cole o texto no campo.'; }
     });
     caixa.appendChild(el('label', { 'for': id }, [el('span', {}, [c.rotulo + ' ', el('span', { 'class': 'opc', texto: '(opcional)' })])]));
     caixa.appendChild(inp);
@@ -1276,10 +1307,10 @@
     } finally { botao.disabled = false; rotulo.textContent = rotuloAntes; }
   }
 
-  var ROTULOS = { png: 'Imagem (PNG)', jpg: 'Imagem (JPG)', pdf: 'PDF', pptx: 'PowerPoint', docx: 'Word' };
+  var ROTULOS = { png: 'Imagem (PNG)', jpg: 'Imagem (JPG)', pdf: 'PDF', pptx: 'PowerPoint', docx: 'Word', htmlpagina: 'HTML' };
   /* Downloads permitidos para o formato (config "exportar"). HTML só onde vale (e-mail). */
   /* Kit de campanha: cada peça com os seus downloads, mais o kit inteiro num .zip. */
-  var ROTULOS_KIT = { png: 'PNG', jpg: 'JPG', pdf: 'PDF', html: 'HTML' };
+  var ROTULOS_KIT = { png: 'PNG', jpg: 'JPG', pdf: 'PDF', html: 'HTML', pptx: 'PowerPoint', docx: 'Word', htmlpagina: 'HTML' };
   function montarDownloadsKit() {
     $('acoes-html').hidden = true;
     var grupo = $('exportar-grupo'); grupo.textContent = '';
@@ -1344,7 +1375,8 @@
     montarAltaDef(!!fe.largura && (tipos.indexOf('png') >= 0 || tipos.indexOf('jpg') >= 0));
     var ajuda = [];
     if (tipos.indexOf('pptx') >= 0) ajuda.push('O PowerPoint vem com os textos editáveis.');
-    if (tipos.indexOf('docx') >= 0) ajuda.push('O Word vem no padrão, com a tabela de cabeçalho em todas as páginas.');
+    if (tipos.indexOf('docx') >= 0) ajuda.push(modelo() && modelo().docx ? 'O Word vem no padrão e abre igual no Word Online.' : 'O Word traz cada página em alta resolução.');
+    if (tipos.indexOf('htmlpagina') >= 0) ajuda.push('O HTML abre sozinho no navegador, com imagens e fontes dentro do arquivo.');
     if (tipos.indexOf('png') >= 0 || tipos.indexOf('jpg') >= 0) ajuda.push(fe.largura ? 'A imagem sai em ' + fe.largura + ' × ' + fe.altura + ' px (ou o dobro, em alta definição). PNG sem perda; JPG com qualidade máxima.' : 'A imagem e o PDF saem iguais à prévia.');
     if (fe.dpi) ajuda.push('Resolução de ' + fe.dpi + ' dpi.');
     $('exportar-ajuda').textContent = ajuda.join(' ');
@@ -1563,8 +1595,10 @@
     var tipo = ev.currentTarget.getAttribute('data-exportar');
     var botoes = document.querySelectorAll('[data-exportar]');
     var aviso = $('copiado');
-    var nomes = { png: 'a imagem', jpg: 'a imagem', pdf: 'o PDF', pptx: 'o PowerPoint', docx: 'o Word' };
-    var feito = { png: 'A imagem foi baixada.', jpg: 'A imagem foi baixada.', pdf: 'O PDF foi baixado.', docx: 'O Word foi baixado. A tabela de cabeçalho se repete em todas as páginas.' };
+    var nomes = { png: 'a imagem', jpg: 'a imagem', pdf: 'o PDF', pptx: 'o PowerPoint', docx: 'o Word', htmlpagina: 'o HTML' };
+    var docModelo = !!(modelo() && modelo().docx);
+    var feito = { png: 'A imagem foi baixada.', jpg: 'A imagem foi baixada.', pdf: 'O PDF foi baixado.', htmlpagina: 'O HTML foi baixado: abre sozinho em qualquer navegador, com imagens e fontes dentro do arquivo.',
+      docx: docModelo ? 'O Word foi baixado, pronto para abrir também no Word Online.' : 'O Word foi baixado: cada página em alta resolução. Para editar os textos, use o PowerPoint.' };
     botoes.forEach(function (b) { b.disabled = true; });
     aviso.textContent = 'Preparando ' + nomes[tipo] + '…';
     try {
@@ -1577,10 +1611,12 @@
         sangria: fe.sangria || 0,
         dpi: fe.dpi || null
       };
-      if (tipo === 'docx') {
+      if (tipo === 'docx' && docModelo) {
         await window.UnimedExportar.carregar('pptx'); // traz o JSZip
         var blob = await modelo().docx(estado.ultimoPlano, estado.ultimoDados, estado.marca, { baseUrl: baseLocal(), codigo: estado.ultimoCodigo });
         await window.UnimedExportar.arquivo(blob, estado.ultimoCodigo + '.docx');
+      } else if (tipo === 'docx') {
+        await window.UnimedExportar.docxPaginas(estado.ultimoHtmlLocal || estado.ultimoHtml, estado.ultimoCodigo, info);
       } else {
         await window.UnimedExportar[tipo](estado.ultimoHtmlLocal || estado.ultimoHtml, estado.ultimoCodigo + (fatorAltaDef() > 1 && tipo !== 'pdf' ? '@2x' : ''), info);
       }
@@ -1645,7 +1681,7 @@
       if (!p2) throw new Error('peça não encontrada');
       aviso.textContent = 'Preparando ' + p2.nome + '…';
       if (tipo === 'html') await E.arquivo(new Blob([p2.html], { type: 'text/html' }), nomeArq(p2, 'html'));
-      else await E[tipo](p2.html, nomeArq(p2, tipo).replace(/\.[a-z]+$/, ''), info(p2));
+      else await E[tipo === 'docx' ? 'docxPaginas' : tipo](p2.html, nomeArq(p2, tipo).replace(/\.[a-z]+$/, ''), info(p2));
       aviso.textContent = p2.nome + ' baixado.';
     } catch (e) {
       aviso.textContent = 'Não consegui gerar o download: ' + e.message;

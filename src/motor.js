@@ -51,6 +51,19 @@
   var MARCA_LISTA = /^\s*(?:[-•*–]|\d+[.)])\s+/;
 
   /* Quebra o texto em blocos: parágrafo, intertítulo (linha curta sem ponto final) e lista (linhas com "- "). */
+  /* Box com várias linhas: mantém parágrafos e tópicos (linhas com "- ") dentro da caixa. */
+  function partesDoBox(linhas) {
+    var out = [], prosa = [], itens = [];
+    function fp() { if (prosa.length) { out.push({ tipo: 'paragrafo', texto: prosa.join(' ') }); prosa = []; } }
+    function fl() { if (itens.length) { out.push({ tipo: 'lista', itens: itens }); itens = []; } }
+    linhas.forEach(function (l) {
+      if (!l) return;
+      if (MARCA_LISTA.test(l)) { fp(); itens.push(l.replace(MARCA_LISTA, '')); } else { fl(); prosa.push(l); }
+    });
+    fp(); fl();
+    return out;
+  }
+
   function dividirTexto(texto, maxIntertitulo, permitirIntertitulo) {
     var blocos = [];
     var partes = limpar(texto).split(/\n\s*\n/).filter(function (p) { return p.trim(); });
@@ -61,7 +74,7 @@
       if (mb) {
         linhas[0] = linhas[0].replace(MARCA_BOX, '');
         var txt = linhas.join(' ').trim();
-        if (txt) blocos.push({ tipo: 'box', cor: mb[1] || null, texto: txt });
+        if (txt) blocos.push({ tipo: 'box', cor: mb[1] || null, texto: txt, partes: partesDoBox(linhas) });
         return;
       }
       var prosa = [];
@@ -335,7 +348,7 @@
     return 'UNI-' + sigla + '-' + ano + '-' + base + sorte;
   }
 
-  var api = { limpar: limpar, semMarcas: semMarcas, contar: contar, dividirTexto: dividirTexto, revisarLinguagem: revisarLinguagem, lerData: lerData, validar: validar, decidir: decidir, gerarCodigo: gerarCodigo, tendenciasAtivas: tendenciasAtivas };
+  var api = { limpar: limpar, semMarcas: semMarcas, partesDoBox: partesDoBox, contar: contar, dividirTexto: dividirTexto, revisarLinguagem: revisarLinguagem, lerData: lerData, validar: validar, decidir: decidir, gerarCodigo: gerarCodigo, tendenciasAtivas: tendenciasAtivas };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.UnimedMotor = api;
 })(typeof window !== 'undefined' ? window : this);

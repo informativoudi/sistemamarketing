@@ -1,13 +1,15 @@
 {
-  "_sobre": "Cartilhas, políticas e documentos seguem o padrão 'Cartilha Padrão Unimed' (não o visual 2027 das peças). O texto entra como veio: só o visual muda. Entrega só em Word e PDF.",
+  "_sobre": "Cartilhas, políticas e documentos em dois estilos: 'Documento interno' (padrão Cartilha Padrão Unimed, com tabela de cabeçalho) e 'Cartilha elaborada' (layout premium com ícones, destaques e espaços para imagens). O texto entra como veio: só o visual muda. A4, A5 ou A3. Sai em PDF, Word, PowerPoint e HTML.",
   "id": "cartilha-documento",
   "nome": "Cartilha / Documento",
   "sigla": "DOC",
   "ativo": true,
   "padrao": "Cartilha Padrão Unimed",
   "entrega": [
+    "PDF",
     "Word (.docx)",
-    "PDF"
+    "PowerPoint (.pptx)",
+    "HTML"
   ],
   "regrasFixas": [
     "Não mudar nem interpretar o texto: só aplicar o padrão visual.",
@@ -76,6 +78,79 @@
   },
   "campos": [
     {
+      "id": "estilo",
+      "rotulo": "Estilo",
+      "tipo": "escolha",
+      "obrigatorio": true,
+      "opcoes": [
+        "Documento interno",
+        "Cartilha elaborada"
+      ],
+      "descricoes": {
+        "Documento interno": "Políticas, normas e comunicados internos: capa, tabela de cabeçalho e seções numeradas",
+        "Cartilha elaborada": "Layout premium: aberturas de seção, ícones, frases em destaque, cartões e espaços para imagens"
+      }
+    },
+    {
+      "id": "tamanho",
+      "rotulo": "Tamanho",
+      "tipo": "escolha",
+      "obrigatorio": true,
+      "opcoes": [
+        "A4",
+        "A5",
+        "A3"
+      ],
+      "descricoes": {
+        "A4": "21 × 29,7 cm",
+        "A5": "14,8 × 21 cm · mini cartilha",
+        "A3": "29,7 × 42 cm"
+      }
+    },
+    {
+      "id": "icones",
+      "rotulo": "Ícones nos títulos",
+      "tipo": "escolha",
+      "opcoes": [
+        "Com ícones",
+        "Sem ícones"
+      ],
+      "descricoes": {
+        "Com ícones": "Cada título ganha um ícone pelo assunto (horário, saúde, regras…)",
+        "Sem ícones": "Só o número da seção"
+      }
+    },
+    {
+      "id": "destaques",
+      "rotulo": "Destaques automáticos",
+      "tipo": "escolha",
+      "opcoes": [
+        "Com destaques",
+        "Sem destaques automáticos"
+      ],
+      "descricoes": {
+        "Com destaques": "\"Importante:\", \"Atenção:\" e \"Dica:\" viram caixa de aviso; na elaborada, também frases curtas e listas em cartões",
+        "Sem destaques automáticos": "Só o que você marcar com Realce e Box"
+      }
+    },
+    {
+      "id": "espacos",
+      "rotulo": "Espaços para imagens",
+      "tipo": "escolha",
+      "opcoes": [
+        "Sugerir espaços",
+        "Sem espaços para imagens"
+      ],
+      "se": {
+        "campo": "estilo",
+        "valor": "Cartilha elaborada"
+      },
+      "descricoes": {
+        "Sugerir espaços": "Marca onde uma imagem ou ilustração ajuda; troque depois no PowerPoint ou no Word",
+        "Sem espaços para imagens": "Só as imagens que você enviar"
+      }
+    },
+    {
       "id": "tabelaCabecalho",
       "rotulo": "Cabeçalho das páginas",
       "tipo": "escolha",
@@ -87,6 +162,10 @@
       "descricoes": {
         "Com tabela em todas as páginas": "Políticas, normas e documentos com ficha (nome, área, classificação, datas, versão)",
         "Sem tabela de cabeçalho": "Cartilhas e guias sem ficha: só a faixa de formas no topo"
+      },
+      "se": {
+        "campo": "estilo",
+        "valor": "Documento interno"
       }
     },
     {
@@ -99,10 +178,11 @@
     },
     {
       "id": "arquivo",
-      "rotulo": "Documento original (Word)",
+      "rotulo": "Documento original (Word ou PowerPoint)",
       "tipo": "arquivo",
       "preenche": "texto",
-      "ajuda": "Envie o .docx e o texto entra no campo \"Conteúdo\" exatamente como está. Ou cole o texto direto."
+      "ajuda": "Envie o .docx ou o .pptx: o texto entra no campo \"Conteúdo\" exatamente como está, e as imagens do arquivo entram em \"Imagens do documento\", no mesmo lugar. Ou cole o texto direto.",
+      "modo": "texto"
     },
     {
       "id": "texto",
@@ -155,8 +235,10 @@
   "modelo": "cartilha",
   "quadro": 834,
   "exportar": [
+    "pdf",
     "docx",
-    "pdf"
+    "pptx",
+    "htmlpagina"
   ],
   "previaPede": [
     "titulo",
@@ -169,6 +251,8 @@
       "nome": "Modelo",
       "fixa": true,
       "campos": [
+        "estilo",
+        "tamanho",
         "tabelaCabecalho"
       ]
     },
@@ -182,6 +266,16 @@
         "texto",
         "imagensDoc"
       ]
+    },
+    {
+      "id": "visual",
+      "nome": "Ícones e destaques",
+      "campos": [
+        "icones",
+        "destaques",
+        "espacos"
+      ],
+      "vazio": "Automático"
     },
     {
       "id": "ficha",
@@ -245,5 +339,16 @@
   "arvore": {
     "secaoMaxCaracteres": 90
   },
-  "validacoes": {}
+  "validacoes": {},
+  "tamanhos": {
+    "A4": {
+      "quadro": 834
+    },
+    "A5": {
+      "quadro": 599
+    },
+    "A3": {
+      "quadro": 1163
+    }
+  }
 }

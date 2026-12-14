@@ -156,6 +156,13 @@
       "palavras": "viva engage yammer interno"
     },
     {
+      "id": "comunicado",
+      "nome": "Comunicado impresso",
+      "grupo": "Impresso · A4, A5 ou A3",
+      "ativo": true,
+      "palavras": "comunicado aviso informativo cooperado colaborador mural a4 a5 a3 impresso"
+    },
+    {
       "id": "cartaz",
       "nome": "Cartaz A3/A4",
       "grupo": "Impresso · A3, A4 ou A5 (300 dpi)",

@@ -199,7 +199,17 @@
           lista.push({ text: t, options: op });
         } else if (f.nodeName === 'BR') {
           if (lista.length) lista[lista.length - 1].options.breakLine = true;
-        } else if (f.nodeType === 1) andar(f);
+        } else if (f.nodeType === 1) {
+          // Parágrafo, item ou bloco dentro do mesmo texto: quebra de linha antes, para não colar "fim.Início".
+          var bloco = /^(block|list-item|flex|grid)$/.test(win.getComputedStyle(f).display);
+          if (bloco && lista.length && !lista[lista.length - 1].options.breakLine) {
+            lista[lista.length - 1].text = lista[lista.length - 1].text.replace(/\s+$/, '');
+            lista[lista.length - 1].options.breakLine = true;
+            var mb = parseFloat(win.getComputedStyle(f).marginTop) || 0;
+            if (mb > 4) lista.push({ text: ' ', options: { fontSize: Math.max(4, Math.round(mb * 0.75 * 0.6)), breakLine: true } });
+          }
+          andar(f);
+        }
       });
     })(el);
     if (lista.length) lista[lista.length - 1].text = lista[lista.length - 1].text.replace(/[ \t\n]+$/, '');
@@ -223,6 +233,28 @@
       });
     });
   }
+  /* Bordas (tabela de cabeçalho, cartões, espaços para imagem): contorno igual nos 4 lados vira forma
+     com linha; lados diferentes viram linhas soltas. Tracejado continua tracejado. */
+  function bordas(st, s, P, x, y, w, h, r, fundo) {
+    var lados = ['Top', 'Right', 'Bottom', 'Left'].map(function (k) {
+      return { k: k, w: parseFloat(st['border' + k + 'Width']) || 0, c: hex(st['border' + k + 'Color']), e: st['border' + k + 'Style'] };
+    }).filter(function (l) { return l.w > 0 && l.c && l.e !== 'none' && l.e !== 'hidden'; });
+    if (!lados.length) return;
+    var tr = function (e) { return e === 'dashed' ? 'dash' : e === 'dotted' ? 'sysDot' : 'solid'; };
+    if (lados.length === 4 && lados.every(function (l) { return l.c === lados[0].c && l.w === lados[0].w; })) {
+      var raio = parseFloat(st.borderTopLeftRadius) || 0;
+      s.addShape(raio > 0 ? P.ShapeType.roundRect : P.ShapeType.rect, {
+        x: x, y: y, w: w, h: h, fill: fundo ? { color: fundo } : { type: 'none' }, rectRadius: raio > 0 ? Math.min(raio, r.height / 2) * PX : undefined,
+        line: { color: lados[0].c, width: Math.max(0.5, lados[0].w * 0.75), dashType: tr(lados[0].e) }
+      });
+      return;
+    }
+    lados.forEach(function (l) {
+      var o = { Top: [x, y, w, 0], Bottom: [x, y + h, w, 0], Left: [x, y, 0, h], Right: [x + w, y, 0, h] }[l.k];
+      s.addShape(P.ShapeType.line, { x: o[0], y: o[1], w: o[2], h: o[3], line: { color: l.c, width: Math.max(0.5, l.w * 0.75), dashType: tr(l.e) } });
+    });
+  }
+
   /* Fundo com imagem (ex.: as linhas leves da grade na faixa do cabeçalho). */
   async function fundoImagem(el, st, s, x, y, w, h) {
     var m = /url\(["']?([^"')]+)["']?\)/.exec(st.backgroundImage || '');
@@ -235,6 +267,104 @@
     if (!r.ok) throw new Error('imagem');
     var b = await r.blob();
     return new Promise(function (ok) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.readAsDataURL(b); });
+  }
+
+  /* Regrava um .docx/.pptx sem entradas de pasta (o Office na nuvem recusa arquivos com elas). */
+  async function semPastas(blob, mime) {
+    await carregar('pptx'); // JSZip
+    var z = await raiz.JSZip.loadAsync(blob);
+    var limpo = new raiz.JSZip();
+    var nomes = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
+    // [Content_Types].xml primeiro, como o Office espera.
+    nomes.sort(function (a, b) { return (a === '[Content_Types].xml' ? -1 : 0) - (b === '[Content_Types].xml' ? -1 : 0); });
+    for (var i = 0; i < nomes.length; i++) limpo.file(nomes[i], await z.files[nomes[i]].async('uint8array'), { createFolders: false });
+    return limpo.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: mime });
+  }
+
+  function svgParaPng(src, w, h) {
+    return new Promise(function (ok, falha) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/png'));
+      };
+      img.onerror = function () { falha(new Error('svg')); };
+      img.src = src;
+    });
+  }
+
+  /* ---------- HTML autônomo ----------
+     Uma página .html que abre sozinha em qualquer navegador: imagens e fontes vão dentro do arquivo. */
+  async function htmlpagina(html, nome, info) {
+    info = info || {};
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var cache = {};
+    async function embutir(src) {
+      if (!src || /^data:/.test(src)) return src;
+      if (!cache[src]) cache[src] = paraDataUrl(src).catch(function () { return src; });
+      return cache[src];
+    }
+    var imgs = Array.prototype.slice.call(doc.querySelectorAll('img[src]'));
+    for (var i = 0; i < imgs.length; i++) imgs[i].setAttribute('src', await embutir(imgs[i].getAttribute('src')));
+    var estilos = Array.prototype.slice.call(doc.querySelectorAll('style'));
+    for (var j = 0; j < estilos.length; j++) {
+      var css = estilos[j].textContent, urls = [], m, re = /url\(\s*["']?([^"')]+)["']?\s*\)/g;
+      while ((m = re.exec(css))) if (!/^data:/.test(m[1])) urls.push(m[1]);
+      for (var k = 0; k < urls.length; k++) css = css.split(urls[k]).join(await embutir(urls[k]));
+      estilos[j].textContent = css;
+    }
+    var comEstilo = Array.prototype.slice.call(doc.querySelectorAll('[style*="url("]'));
+    for (var q = 0; q < comEstilo.length; q++) {
+      var st = comEstilo[q].getAttribute('style'), mm = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(st);
+      if (mm && !/^data:/.test(mm[1])) comEstilo[q].setAttribute('style', st.split(mm[1]).join(await embutir(mm[1])));
+    }
+    var saida = '<!doctype html>\n' + doc.documentElement.outerHTML;
+    baixarBlob(new Blob([saida], { type: 'text/html;charset=utf-8' }), nome + '.html');
+  }
+
+  /* ---------- Word com as páginas em alta ----------
+     Para peças e apresentações: cada página (ou slide) vira uma página do Word, no tamanho exato,
+     com a arte em alta resolução. Os textos editáveis ficam no PowerPoint. */
+  async function docxPaginas(html, nome, info) {
+    info = info || {};
+    await carregar('pptx'); // traz o JSZip
+    var m = await montar(html, info.largura);
+    var paginas = [];
+    try {
+      var lista = Array.prototype.slice.call(m.doc.querySelectorAll('[data-x="pagina"]')).filter(function (p) { return p.getBoundingClientRect().height > 0; });
+      var alvos = lista.length ? lista : [m.cartao];
+      for (var i = 0; i < alvos.length; i++) {
+        var r = alvos[i].getBoundingClientRect();
+        var tela = await fotografar(m, info.escalaPdf || (info.dpi ? Math.max(2, Math.min(4, info.dpi / 96)) : 3), alvos[i]);
+        var blob = await new Promise(function (ok) { tela.toBlob(ok, 'image/png'); });
+        paginas.push({ w: r.width, h: r.height, dados: await blob.arrayBuffer() });
+      }
+    } finally { m.sair(); }
+    var dpi = info.dpi || 96, TW = 1440 / dpi, EMU = 914400 / dpi;
+    var zip = new raiz.JSZip();
+    var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+    var corpo = paginas.map(function (p, i) {
+      var cx = Math.round(p.w * EMU), cy = Math.round(p.h * EMU);
+      var sect = '<w:sectPr><w:pgSz w:w="' + Math.round(p.w * TW) + '" w:h="' + Math.round(p.h * TW) + '"' + (p.w > p.h ? ' w:orient="landscape"' : '') + '/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
+      return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' + (i < paginas.length - 1 ? sect : '') + '</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + (i + 1) + '" name="Página ' + (i + 1) + '"/>' +
+        '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:nvPicPr><pic:cNvPr id="' + (i + 1) + '" name="pagina' + (i + 1) + '.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdP' + (i + 1) + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }).join('');
+    var ult = paginas[paginas.length - 1];
+    var sectFinal = '<w:sectPr><w:pgSz w:w="' + Math.round(ult.w * TW) + '" w:h="' + Math.round(ult.h * TW) + '"' + (ult.w > ult.h ? ' w:orient="landscape"' : '') + '/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
+    var rel = function (l) { return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + l.join('') + '</Relationships>'; };
+    zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>');
+    zip.file('_rels/.rels', rel(['<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>']));
+    var rels = ['<Relationship Id="rIdAj" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'];
+    paginas.forEach(function (p, i) { zip.file('word/media/pagina' + (i + 1) + '.png', p.dados); rels.push('<Relationship Id="rIdP' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/pagina' + (i + 1) + '.png"/>'); });
+    zip.file('word/_rels/document.xml.rels', rel(rels));
+    zip.file('word/settings.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>');
+    zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + corpo + sectFinal + '</w:body></w:document>');
+    var b = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    baixarBlob(await semPastas(b, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), nome + '.docx');
   }
 
   /* Pesos da Unimed Sans no Office: 700 é "Bold"; ExtraBold e Black são famílias próprias. */
@@ -285,6 +415,7 @@
 
         if (tipo === 'caixa' || tipo === 'email' || tipo === 'peca' || tipo === 'pagina') {
           var cor = hex(st.backgroundColor);
+          bordas(st, s, P, x, y, w, h, r, cor);
           if (!cor) { await fundoImagem(el, st, s, x, y, w, h); continue; } // ex.: textura por cima da peça
           var raio = parseFloat(st.borderTopLeftRadius) || 0;
           var retoBD = raio > 0 && (parseFloat(st.borderBottomRightRadius) || 0) === 0;
@@ -299,6 +430,8 @@
         } else if (tipo === 'img') {
           try {
             var dado = await paraDataUrl(el.currentSrc || el.src);
+            // Ícones e mosaicos vetoriais: o PowerPoint recebe PNG nítido (alguns Office não leem SVG).
+            if (/^data:image\/svg/.test(dado)) dado = await svgParaPng(dado, r.width * 3, r.height * 3);
             s.addImage({ data: dado, x: x, y: y, w: w, h: h, altText: el.alt || '' });
           } catch (e) { /* imagem indisponível: segue sem ela */ }
         } else if (tipo === 'texto') {
@@ -311,9 +444,9 @@
           var link = el.closest('a') || (el.tagName === 'A' ? el : null);
           if (link) partes.forEach(function (p) { p.options.hyperlink = { url: link.href }; });
           var alinhar = /center/.test(st.textAlign) ? 'center' : /right/.test(st.textAlign) ? 'right' : 'left';
-          var folga = alinhar === 'left' ? 16 : 0; // folga para a fonte do PowerPoint não quebrar a linha antes
+          var folga = alinhar === 'left' ? 16 : alinhar === 'center' ? 20 : 0; // folga para a fonte do PowerPoint não quebrar a linha antes
           s.addText(partes, {
-            x: x + pl * PX, y: y + pt * PX,
+            x: x + pl * PX - (alinhar === 'center' ? folga / 2 * PX : 0), y: y + pt * PX,
             w: Math.max(0.2, (r.width - pl - pr + folga) * PX), h: Math.max(0.15, (r.height - pt - pb) * PX),
             fontFace: fonte, fontSize: Math.round(tam * 72 * PX * 2) / 2,
             lineSpacing: Math.round(alt * 72 * PX * 10) / 10,
@@ -328,12 +461,14 @@
       if (nota) s.addNotes(nota);
       else if (info.codigo) s.addNotes('Peça ' + info.codigo + ' gerada no Gerador de Peças da Unimed Uberlândia. Ajustes feitos aqui não alteram o registro oficial.');
       }
-      await P.writeFile({ fileName: nome + '.pptx' });
+      // Salva sem as entradas de pasta do .zip, que impedem abrir/coeditar no PowerPoint Online e no SharePoint.
+      var bruto = await P.write({ outputType: 'blob' });
+      baixarBlob(await semPastas(bruto, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'), nome + '.pptx');
     } finally { m.sair(); }
   }
 
   /* Arquivo pronto (ex.: Word gerado pelo modelo da cartilha). */
   async function arquivo(blob, nomeArquivo) { baixarBlob(blob, nomeArquivo); }
 
-  raiz.UnimedExportar = { png: png, jpg: jpg, pdf: pdf, pptx: pptx, arquivo: arquivo, carregar: carregar, montar: montar };
+  raiz.UnimedExportar = { png: png, jpg: jpg, pdf: pdf, pptx: pptx, htmlpagina: htmlpagina, docxPaginas: docxPaginas, arquivo: arquivo, carregar: carregar, montar: montar };
 })(window);

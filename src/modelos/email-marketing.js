@@ -106,10 +106,20 @@
       var r = realces[b.cor] || primeiroRealce;
       var fundo = r ? (c[r.cor] || r.cor) : c.apoioVerde;
       var cor = r ? (c[r.texto] || r.texto) : c.verdeEscuro;
-      var miolo = rico(b.texto).replace(/<span style="background-color:[^"]*">([\s\S]*?)<\/span>/g, '$1'); // dentro do box não há realce
+      function semRealce(t) { return rico(t).replace(/<span style="background-color:[^"]*">([\s\S]*?)<\/span>/g, '$1'); } // dentro do box não há realce
+      var partes = b.partes && b.partes.length ? b.partes : [{ tipo: 'paragrafo', texto: b.texto }];
+      var miolo = partes.map(function (pt, k) {
+        var mb = k < partes.length - 1 ? '10px' : '0';
+        if (pt.tipo === 'lista') {
+          return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ' + mb + ';">' + pt.itens.map(function (it) {
+            return '<tr><td ' + TX + ' valign="top" width="18" style="width:18px;font-family:' + F + ';font-size:11px;line-height:26px;color:' + cor + ';">&#9632;</td>' +
+              '<td ' + TX + ' valign="top" style="font-family:' + F + ';font-size:17px;font-weight:500;line-height:1.55;color:' + cor + ';padding-bottom:4px;">' + semRealce(it) + '</td></tr>';
+          }).join('') + '</table>';
+        }
+        return '<p ' + TX + ' style="margin:0 0 ' + mb + ';font-family:' + F + ';font-size:17px;font-weight:500;line-height:1.55;color:' + cor + ';">' + semRealce(pt.texto) + '</p>';
+      }).join('');
       return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;"><tr>' +
-        '<td ' + CX + ' bgcolor="' + fundo + '" style="background:' + fundo + ';border-radius:' + raioCard + ';padding:20px 24px;">' +
-        '<p ' + TX + ' style="margin:0;font-family:' + F + ';font-size:17px;font-weight:500;line-height:1.55;color:' + cor + ';">' + miolo + '</p>' +
+        '<td ' + CX + ' bgcolor="' + fundo + '" style="background:' + fundo + ';border-radius:' + raioCard + ';padding:20px 24px;">' + miolo +
         '</td></tr></table>';
     }
     function lista(itens) {

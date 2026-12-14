@@ -1,0 +1,148 @@
+{
+  "_sobre": "Comunicado impresso de uma página (A4, A5 ou A3), na linha do comunicado da Reforma Tributária: topo verde petróleo com a marca, título em Slab, cartões em forma de box, datas em etiqueta, tópicos com ícone e rodapé verde com a chamada. O texto não muda.",
+  "id": "comunicado",
+  "nome": "Comunicado impresso",
+  "sigla": "COM",
+  "ativo": true,
+  "modelo": "comunicado",
+  "largura": 794,
+  "altura": 1123,
+  "quadro": 794,
+  "tamanhos": {
+    "A4": {
+      "largura": 794,
+      "altura": 1123,
+      "quadro": 794
+    },
+    "A5": {
+      "largura": 559,
+      "altura": 794,
+      "quadro": 559
+    },
+    "A3": {
+      "largura": 1123,
+      "altura": 1587,
+      "quadro": 1123
+    }
+  },
+  "escalaImagem": 2,
+  "escalaPdf": 3,
+  "exportar": [
+    "pdf",
+    "png",
+    "pptx",
+    "docx",
+    "htmlpagina"
+  ],
+  "previaPede": [
+    "titulo",
+    "texto"
+  ],
+  "revisarLinguagem": false,
+  "formatacao": {
+    "realces": [
+      {
+        "id": "citrico",
+        "nome": "Cítrico",
+        "cor": "citrico",
+        "texto": "verdeEscuro"
+      }
+    ]
+  },
+  "campos": [
+    {
+      "id": "tamanho",
+      "rotulo": "Tamanho",
+      "tipo": "escolha",
+      "obrigatorio": true,
+      "opcoes": [
+        "A4",
+        "A5",
+        "A3"
+      ],
+      "descricoes": {
+        "A4": "21 × 29,7 cm",
+        "A5": "14,8 × 21 cm",
+        "A3": "29,7 × 42 cm · mural"
+      }
+    },
+    {
+      "id": "marca",
+      "rotulo": "Marca",
+      "tipo": "escolha",
+      "obrigatorio": true,
+      "opcoes": [
+        "Unimed Uberlândia",
+        "Grupo Unimed Uberlândia"
+      ],
+      "descricoes": {
+        "Unimed Uberlândia": "Cooperados, clientes e público externo",
+        "Grupo Unimed Uberlândia": "Colaboradores e comunicação interna"
+      }
+    },
+    {
+      "id": "cabecalho",
+      "rotulo": "Nome no topo",
+      "tipo": "texto",
+      "max": 40,
+      "ajuda": "Ex.: Informativo do Cooperado. Fica à direita da marca."
+    },
+    {
+      "id": "chapeu",
+      "rotulo": "Chapéu (assunto)",
+      "tipo": "texto",
+      "max": 40,
+      "ajuda": "Ex.: Reforma Tributária. Fica em cítrico acima do título."
+    },
+    {
+      "id": "titulo",
+      "rotulo": "Título",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max": 90
+    },
+    {
+      "id": "introducao",
+      "rotulo": "Abertura",
+      "tipo": "texto-longo",
+      "max": 500,
+      "formatacao": "simples",
+      "ajuda": "Um parágrafo curto que abre o comunicado."
+    },
+    {
+      "id": "texto",
+      "rotulo": "Conteúdo",
+      "tipo": "texto-longo",
+      "obrigatorio": true,
+      "max": 3500,
+      "formatacao": "simples",
+      "ajuda": "Blocos separados por linha em branco. Linha curta sozinha, sem ponto final, é o título do bloco (\"O que muda\"). Tópicos com \"- \". Datas como \"1º de janeiro de 2027\" viram etiqueta. O texto não é alterado.",
+      "exemplo": "O que muda\n\nA partir de 1º de janeiro de 2027, passa a ser obrigatória…\n\nO que você pode fazer desde já\n\n- Mantenha seu cadastro atualizado.\n- Converse com seu contador."
+    },
+    {
+      "id": "chamada",
+      "rotulo": "Chamada final",
+      "tipo": "texto",
+      "max": 110,
+      "ajuda": "Vai no rodapé verde. Ex.: Se tiver dúvidas, procure o canal de atendimento ao cooperado."
+    }
+  ],
+  "secoes": [
+    {
+      "id": "essencial",
+      "nome": "Comunicado",
+      "fixa": true,
+      "campos": [
+        "tamanho",
+        "marca",
+        "cabecalho",
+        "chapeu",
+        "titulo",
+        "introducao",
+        "texto",
+        "chamada"
+      ]
+    }
+  ],
+  "validacoes": {}
+}

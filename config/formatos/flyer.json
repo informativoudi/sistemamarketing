@@ -10,7 +10,10 @@
   "exportar": [
     "pdf",
     "png",
-    "jpg"
+    "jpg",
+    "pptx",
+    "docx",
+    "htmlpagina"
   ],
   "escalaImagem": 1,
   "previaPede": [
@@ -429,7 +432,10 @@
       "exportar": [
         "pdf",
         "png",
-        "jpg"
+        "jpg",
+        "pptx",
+        "docx",
+        "htmlpagina"
       ],
       "_descricao": "Distribuição em mãos · PDF com 3 mm de sangria e marcas de corte",
       "sangria": 3
@@ -444,7 +450,10 @@
       "exportar": [
         "pdf",
         "png",
-        "jpg"
+        "jpg",
+        "pptx",
+        "docx",
+        "htmlpagina"
       ],
       "_descricao": "Folheto maior · PDF com 3 mm de sangria e marcas de corte",
       "sangria": 3
@@ -459,7 +468,10 @@
       "exportar": [
         "pdf",
         "png",
-        "jpg"
+        "jpg",
+        "pptx",
+        "docx",
+        "htmlpagina"
       ],
       "_descricao": "Uso como cartaz · PDF com 3 mm de sangria e marcas de corte",
       "sangria": 3
