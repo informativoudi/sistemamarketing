@@ -686,3 +686,33 @@ details.filial .pilulas { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+/* Editor visual (atualização 33): o texto aparece formatado, sem os códigos */
+.ev-fonte { display: none !important; }
+.ev { position: relative; width: 100%; border: 1.5px solid var(--borda-forte); border-radius: 10px; background: var(--superficie); padding: 11px 12px; min-height: 46px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.ev:not(.ev-linha) { min-height: 180px; max-height: 560px; overflow-y: auto; resize: vertical; }
+.ev-linha { white-space: nowrap; overflow-x: auto; overflow-y: hidden; }
+.ev:focus { border-color: var(--institucional); outline: none; box-shadow: 0 0 0 3px rgba(0,153,93,.16); }
+.fmt-barra ~ .ev { border-top-left-radius: 0; border-top-right-radius: 0; }
+.campo.com-erro .ev { border-color: var(--erro); }
+.ev.ev-vazio::before { content: attr(data-placeholder); color: var(--suave); pointer-events: none; position: absolute; }
+.ev-b { margin: 0 0 .75em; min-height: 1.55em; }
+.ev-b:last-child { margin-bottom: 0; }
+.ev-b[data-box] { padding: 10px 14px; border-radius: 4px 14px 14px 14px; color: var(--petroleo); }
+.ev-b[data-h="2"] { font-weight: 800; font-size: 1.08em; color: var(--petroleo); padding-left: 10px; border-left: 4px solid var(--citrico); }
+.ev-b[data-h="1"] { font-weight: 900; font-size: 1.18em; color: #fff; background: var(--petroleo); padding: 6px 12px; border-radius: 4px 12px 12px 12px; }
+.ev b, .ev strong { font-weight: 700; color: var(--petroleo); }
+.ev mark { border-radius: 999px; padding: 0 .35em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ev-img { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 8px 8px 0 8px; background: var(--fundo); border: 1.5px dashed var(--institucional); color: var(--petroleo); font-size: 13px; font-weight: 700; user-select: all; }
+.ev-img::before { content: ""; width: 14px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px; }
+.fmt-codigo { margin-left: auto; font-size: 12px; color: var(--suave); background: transparent; }
+.fmt-codigo[aria-pressed="true"] { color: var(--petroleo); font-weight: 700; background: #fff; }
+.fmt-titulo { font-size: 12px; font-weight: 800; }
+.fmt-lista { font-size: 12px; }
+
+/* Múltipla escolha (peças do desdobramento): marcador de seleção visível */
+.temas.multipla span { position: relative; padding-left: 44px; }
+.temas.multipla span::before { content: ""; position: absolute; left: 14px; top: 14px; width: 18px; height: 18px; border: 2px solid var(--borda-forte); border-radius: 5px 5px 0 5px; background: #fff; }
+.temas.multipla input:checked + span::before { border-color: var(--citrico); background: var(--citrico) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23004e4c' stroke-width='2.4'/%3E%3C/svg%3E") center/12px no-repeat; }
+/* Página de Campanhas */
+.pagina-campanhas #campanhas-ano, .pagina-campanhas .busca .lede { display: none !important; }

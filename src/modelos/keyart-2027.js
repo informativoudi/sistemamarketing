@@ -50,7 +50,7 @@
   function semente(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function sorteio(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  var ESTILOS_ROTULO = { 'Foto (Master)': 'foto', 'Foto': 'foto', 'Mosaico': 'mosaico', 'Pílulas e pontos': 'pilulas', 'Ícones': 'icones', 'Tipográfico': 'tipografico', 'Foto dividida': 'dividido', 'Foto cheia': 'fotocheia' };
+  var ESTILOS_ROTULO = { 'Formas grandes': 'formas', 'Foto (Master)': 'foto', 'Foto': 'foto', 'Mosaico': 'mosaico', 'Pílulas e pontos': 'pilulas', 'Ícones': 'icones', 'Tipográfico': 'tipografico', 'Foto dividida': 'dividido', 'Foto cheia': 'fotocheia' };
 
   /* ---------- Ícones de linha (Key Art 2027) ---------- */
   var ICONES = {
@@ -98,17 +98,21 @@
       ponto: '<circle cx="50" cy="50" r="24" fill="' + cor + '"/>',
       box: '<path d="M38 14H62A24 24 0 0 1 86 38V86H38A24 24 0 0 1 14 62V38A24 24 0 0 1 38 14Z" fill="' + cor + '"/>'
     }[tipo] || '';
-    return '<rect width="100" height="100" fill="' + fundo + '"/>' + miolo;
+    return (fundo && fundo !== 'none' ? '<rect width="100" height="100" fill="' + fundo + '"/>' : '') + miolo;
   }
   var TIPOS = ['quarto', 'triangulo', 'meia', 'anel', 'capsula', 'arco', 'ponto', 'box', 'quarto', 'meia'];
-  function mosaicoSvg(w, h, T, cols, rows, P, rnd, pular) {
-    var cores = [P.petroleo, P.verdeEscuro, P.institucional, P.citrico, P.amarelo, P.laranja, P.azul, P.agua, P.institucional, P.citrico];
+  /* opc (opcional): { tipos, cores, vazio } — "Formas grandes" usa poucas formas e poucas cores,
+     com parte dos quadros sem fundo (as formas "flutuam" sobre a cor da peça). */
+  function mosaicoSvg(w, h, T, cols, rows, P, rnd, pular, opc) {
+    var cores = (opc && opc.cores) || [P.petroleo, P.verdeEscuro, P.institucional, P.citrico, P.amarelo, P.laranja, P.azul, P.agua, P.institucional, P.citrico];
+    var tipos = (opc && opc.tipos) || TIPOS;
     var s = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="position:absolute;left:0;top:0;display:block;">';
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
       if (pular && pular(c, r)) continue;
       var f = cores[Math.floor(rnd() * cores.length)], k;
       do { k = cores[Math.floor(rnd() * cores.length)]; } while (k === f);
-      var tipo = TIPOS[Math.floor(rnd() * TIPOS.length)], rot = [0, 90, 180, 270][Math.floor(rnd() * 4)];
+      var tipo = tipos[Math.floor(rnd() * tipos.length)], rot = [0, 90, 180, 270][Math.floor(rnd() * 4)];
+      if (opc && opc.vazio && rnd() < opc.vazio) f = 'none';
       s += '<svg x="' + (c * T).toFixed(1) + '" y="' + (r * T).toFixed(1) + '" width="' + (T + 0.6).toFixed(1) + '" height="' + (T + 0.6).toFixed(1) + '" viewBox="0 0 100 100" preserveAspectRatio="none">' + forma(tipo, f, k, rot) + '</svg>';
     }
     return s + '</svg>';
@@ -192,8 +196,9 @@
       g.metade = Math.round(H * (tipo === 'alto' ? 0.5 : 0.47));
       g.barra = { y: g.metade + s(0.05) };
     }
-    if (est === 'mosaico' && tipo !== 'largo') {
-      var cols = tipo === 'alto' ? 4 : 5, rows = tipo === 'alto' ? 3 : 2, T = W / cols;
+    if ((est === 'mosaico' || est === 'formas') && tipo !== 'largo') {
+      var grande = est === 'formas';
+      var cols = grande ? (tipo === 'alto' ? 3 : 4) : (tipo === 'alto' ? 4 : 5), rows = grande ? 2 : (tipo === 'alto' ? 3 : 2), T = W / cols;
       g.mosaico = { x: 0, y: 0, w: W, h: Math.round(rows * T), T: T, cols: cols, rows: rows };
       g.barra = { y: Math.max(mt, g.mosaico.h + s(0.05)) };
       if (temImagem) g.mosaico.foto = { c: cols - 2, r: 0 };
@@ -246,8 +251,8 @@
           g.foto = { x: fx2, y: fy, w: W - m - fx2, h: B - fy, raio: [rr, rr, 0, rr], fig: true };
         }
         g.texto = { x: m, y: topo, w: (g.foto ? g.foto.x : W - m) - m - s(0.07), h: B - topo, alinhar: 'flex-end' };
-      } else if (est === 'mosaico') {
-        var rows2 = compacto ? 2 : 4, T2 = H / rows2, cols2 = Math.max(2, Math.ceil(W * (compacto ? 0.36 : 0.44) / T2));
+      } else if (est === 'mosaico' || est === 'formas') {
+        var rows2 = est === 'formas' ? (compacto ? 1 : 2) : (compacto ? 2 : 4), T2 = H / rows2, cols2 = Math.max(2, Math.ceil(W * (compacto ? 0.36 : 0.44) / T2));
         var x0 = Math.round(W - cols2 * T2);
         g.mosaico = { x: x0, y: 0, w: W - x0, h: H, T: T2, cols: cols2, rows: rows2 };
         if (temImagem) g.mosaico.foto = { c: compacto ? cols2 - 2 : Math.min(1, cols2 - 2), r: compacto ? 0 : 1 };
@@ -270,7 +275,7 @@
           var ty = g.foto.y + g.foto.h + s(0.05);
           g.texto = { x: m, y: ty, w: W - 2 * m, h: B - ty, alinhar: 'flex-start' };
         } else g.texto = { x: m, y: topo, w: W - 2 * m, h: util, alinhar: 'flex-end' };
-      } else if (est === 'mosaico') {
+      } else if (est === 'mosaico' || est === 'formas') {
         g.texto = { x: m, y: topo, w: W - 2 * m, h: util, alinhar: 'flex-start' };
       } else if (est === 'pilulas') {
         var ah = Math.round(util * (tipo === 'alto' ? 0.46 : 0.42));
@@ -357,7 +362,9 @@
     if (g.mosaico && cp.elementos) {
       var M = g.mosaico;
       var pular = M.foto ? function (cc, rr) { return cc >= M.foto.c && cc < M.foto.c + 2 && rr >= M.foto.r && rr < M.foto.r + 2; } : null;
-      h.push('<div ' + IM + ' style="position:absolute;left:' + M.x + 'px;top:' + M.y + 'px;width:' + M.w + 'px;height:' + M.h + 'px;overflow:hidden;">' + mosaicoSvg(M.w, M.h, M.T, M.cols, M.rows, P, rnd, pular) + '</div>');
+      var opcF = g.estilo === 'formas' ? { tipos: ['quarto', 'meia', 'arco', 'ponto', 'quarto', 'meia'], cores: [P.citrico, P.institucional, P.laranja, P.azul, P.citrico, P.verdeEscuro], vazio: 0.35 } : null;
+      if (opcF) h.push('<div ' + CX + ' style="position:absolute;left:' + M.x + 'px;top:' + M.y + 'px;width:' + M.w + 'px;height:' + M.h + 'px;background:' + cp.fundo + ';"></div>');
+      h.push('<div ' + IM + ' style="position:absolute;left:' + M.x + 'px;top:' + M.y + 'px;width:' + M.w + 'px;height:' + M.h + 'px;overflow:hidden;">' + mosaicoSvg(M.w, M.h, M.T, M.cols, M.rows, P, rnd, pular, opcF) + '</div>');
       if (M.foto) h.push('<div ' + CX + ' style="position:absolute;left:' + Math.round(M.x + M.foto.c * M.T) + 'px;top:' + Math.round(M.y + M.foto.r * M.T) + 'px;width:' + Math.round(2 * M.T) + 'px;height:' + Math.round(2 * M.T) + 'px;background:' + cp.fundo + ';"></div>');
     }
     if (cp.estilo === 'pilulas' && g.area && cp.elementos) {

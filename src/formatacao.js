@@ -63,7 +63,9 @@
     campo.value = v;
     var fimSel = paragrafos(v, ps[0].a, ps[0].a)[0];
     campo.focus();
-    if (fimSel) campo.setSelectionRange(fimSel.a, ps.length > 1 ? paragrafos(v, ps[0].a, v.length).slice(0, ps.length).pop().b : fimSel.b);
+    var fimB = fimSel ? (ps.length > 1 ? paragrafos(v, ps[0].a, v.length).slice(0, ps.length).pop().b : fimSel.b) : 0;
+    // No editor visual o cursor vai para o fim do box (digitar não apaga o parágrafo).
+    if (fimSel) campo.setSelectionRange(campo._editorVisual ? fimB : fimSel.a, fimB);
     avisar(campo);
     return true;
   }
@@ -93,6 +95,43 @@
     avisar(campo);
   }
 
+  /* Título de slide: ## (título) → # (divisória) → sem marca, no parágrafo do cursor */
+  function alternarTitulo(campo) {
+    var v = campo.value, ps = paragrafos(v, campo.selectionStart, campo.selectionEnd);
+    if (!ps.length) return;
+    var p = ps[0], t = v.slice(p.a, p.b), esp = t.match(/^\s*/)[0], miolo = t.slice(esp.length).replace(BOX, '');
+    var m = /^(#{1,2})[ \t]+/.exec(miolo), novo;
+    if (!m) novo = '## ' + miolo.replace(/\n/g, ' ');
+    else if (m[1] === '##') novo = '# ' + miolo.slice(m[0].length);
+    else novo = miolo.slice(m[0].length);
+    campo.value = v.slice(0, p.a) + esp + novo + v.slice(p.b);
+    var fim = p.a + esp.length + novo.length;
+    campo.focus(); campo.setSelectionRange(fim, fim);
+    avisar(campo);
+  }
+  /* Lista: põe ou tira "- " nas linhas dos parágrafos tocados */
+  function alternarLista(campo) {
+    var v = campo.value, ps = paragrafos(v, campo.selectionStart, campo.selectionEnd);
+    if (!ps.length) return;
+    var linhas = [];
+    ps.forEach(function (p) { v.slice(p.a, p.b).split('\n').forEach(function (l) { if (l.trim()) linhas.push(l); }); });
+    var todos = linhas.every(function (l) { return /^\s*(?:>>(?:\([a-z0-9-]+\))?\s*)?- /.test(l); });
+    var fimSel = 0;
+    for (var i = ps.length - 1; i >= 0; i--) {
+      var p = ps[i];
+      var novo = v.slice(p.a, p.b).split('\n').map(function (l) {
+        if (!l.trim()) return l;
+        var pre = (l.match(/^\s*(?:>>(?:\([a-z0-9-]+\))?\s*)?/) || [''])[0], resto = l.slice(pre.length);
+        return pre + (todos ? resto.replace(/^- /, '') : (/^- /.test(resto) ? resto : '- ' + resto));
+      }).join('\n');
+      v = v.slice(0, p.a) + novo + v.slice(p.b);
+      if (i === ps.length - 1) fimSel = p.a + novo.length;
+    }
+    campo.value = v;
+    campo.focus(); campo.setSelectionRange(fimSel, fimSel);
+    avisar(campo);
+  }
+
   function botao(texto, titulo, classe, acao) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -110,7 +149,8 @@
      modo 'completo': negrito, itálico, realce e box (texto corrido)
      modo 'simples': só negrito e itálico (ex.: subtítulo)
      modo 'realce': só o realce */
-  function barra(campo, realces, modo) {
+  function barra(campo, realces, modo, extras) {
+    extras = extras || {};
     var completo = modo !== 'realce';
     var comRealce = modo !== 'simples';
     var comBox = modo === 'completo' && campo.tagName === 'TEXTAREA';
@@ -141,6 +181,8 @@
     if (comBox) {
       caixa.appendChild(botao('<span class="fmt-box-ico" aria-hidden="true"></span>Box', 'Parágrafo em box: põe ou tira o box do parágrafo onde está o cursor', 'fmt-box', function () { aplicarBox(campo, null, padrao); }));
     }
+    if (extras.lista && campo.tagName === 'TEXTAREA') caixa.appendChild(botao('• Lista', 'Tópicos: põe ou tira o marcador das linhas do parágrafo', 'fmt-lista', function () { alternarLista(campo); }));
+    if (extras.titulos && campo.tagName === 'TEXTAREA') caixa.appendChild(botao('Título', 'Título de slide → divisória → texto normal (no parágrafo do cursor)', 'fmt-titulo', function () { alternarTitulo(campo); }));
     var sep2 = sep.cloneNode(); caixa.appendChild(sep2);
     caixa.appendChild(botao('Limpar', 'Tirar a formatação do trecho selecionado', 'fmt-limpar', function () { limpar(campo); }));
 

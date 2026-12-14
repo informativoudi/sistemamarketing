@@ -89,7 +89,9 @@
       "max": 30000,
       "ajuda": "Cole o texto como está: linha curta sozinha vira título de slide. Ou use \"## Título\" para cada slide e \"# Nome\" para divisórias. Tópicos com \"- \" (2 a 6 curtos viram cartões; numerados \"1.\" viram passo a passo); \"número | rótulo\" ou \"26.952 clientes\" viram indicadores; \"> frase\" vira citação; parágrafo curto vira frase em destaque. O texto nunca é alterado.",
       "exemplo": "# Onde estamos\n\n## Vidas na APS\n14.618 | clientes atendidos\n91% | de satisfação\n13,25 | ICSAP\n\n## Próximos passos\n- Ampliar a busca ativa\n- Novo Espaço + Unimed\n\n> Cuidar é estar perto.\n— Equipe APS",
-      "linhas": 16
+      "linhas": 16,
+      "formatacao": true,
+      "titulos": true
     },
     {
       "id": "encerramento",
@@ -173,5 +175,52 @@
       "vazio": "\"Obrigado\" e a marca"
     }
   ],
-  "validacoes": {}
+  "validacoes": {},
+  "formatacao": {
+    "_regra": "Negrito, itálico e realce arredondado no texto (o título não tem formatação; o subtítulo só negrito e itálico). O realce usa as cores de apoio e o cítrico, sempre com texto verde petróleo. Um parágrafo inteiro em destaque vira um box com a forma da marca. Laranja fica reservado para o botão.",
+    "marcas": {
+      "negrito": "**texto**",
+      "italico": "*texto*",
+      "realce": "==(cor)texto==",
+      "box": ">>(cor) parágrafo inteiro"
+    },
+    "realces": [
+      {
+        "id": "citrico",
+        "nome": "Cítrico",
+        "cor": "citrico",
+        "texto": "verdeEscuro"
+      },
+      {
+        "id": "amarelo",
+        "nome": "Amarelo",
+        "cor": "apoioAmarelo",
+        "texto": "verdeEscuro"
+      },
+      {
+        "id": "verde",
+        "nome": "Verde claro",
+        "cor": "apoioVerde",
+        "texto": "verdeEscuro"
+      },
+      {
+        "id": "azul",
+        "nome": "Azul claro",
+        "cor": "apoioAzul",
+        "texto": "verdeEscuro"
+      },
+      {
+        "id": "rosa",
+        "nome": "Rosa",
+        "cor": "apoioRosa",
+        "texto": "verdeEscuro"
+      },
+      {
+        "id": "areia",
+        "nome": "Areia",
+        "cor": "apoioAreia",
+        "texto": "verdeEscuro"
+      }
+    ]
+  }
 }

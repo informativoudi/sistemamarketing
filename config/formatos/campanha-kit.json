@@ -29,6 +29,41 @@
       }
     },
     {
+      "id": "pecas",
+      "rotulo": "Peças do desdobramento",
+      "tipo": "multipla",
+      "opcoes": [
+        "E-mail marketing",
+        "Post feed (rede social)",
+        "Story",
+        "Carrossel",
+        "Cartaz A3",
+        "Flyer A5",
+        "Banner site / Portal Unimed",
+        "Wallpaper"
+      ],
+      "padrao": [
+        "E-mail marketing",
+        "Post feed (rede social)",
+        "Carrossel",
+        "Cartaz A3",
+        "Flyer A5",
+        "Banner site / Portal Unimed",
+        "Wallpaper"
+      ],
+      "descricoes": {
+        "E-mail marketing": "HTML responsivo, 600 px",
+        "Post feed (rede social)": "Instagram, Facebook, LinkedIn · 1080 × 1350 (interna: Viva Engage 1080 × 1080)",
+        "Story": "1080 × 1920",
+        "Carrossel": "3 cards 1080 × 1350: título, frase de apoio e chamada",
+        "Cartaz A3": "Impresso · 297 × 420 mm (PDF em alta)",
+        "Flyer A5": "Impresso · 148 × 210 mm (PDF em alta)",
+        "Banner site / Portal Unimed": "1500 × 500",
+        "Wallpaper": "Tela do computador · 1920 × 1080 JPG"
+      },
+      "ajuda": "O KV principal sempre vem. Marque só o que esta campanha precisa."
+    },
+    {
       "id": "cabecalho",
       "rotulo": "Nome da campanha",
       "tipo": "texto",
@@ -85,6 +120,7 @@
         "Automático",
         "Foto (Master)",
         "Mosaico",
+        "Formas grandes",
         "Pílulas e pontos",
         "Ícones",
         "Tipográfico",
@@ -99,7 +135,8 @@
         "Ícones": "Fundo amarelo e cards com ícones",
         "Tipográfico": "Título gigante como imagem, faixa de mosaico",
         "Foto dividida": "Foto sangrada em metade da peça",
-        "Foto cheia": "Foto ocupa a peça, texto sobre degradê"
+        "Foto cheia": "Foto ocupa a peça, texto sobre degradê",
+        "Formas grandes": "Poucas formas grandes da Key Art, mais respiro"
       },
       "visual": "layout"
     },
@@ -183,6 +220,36 @@
       "tipo": "link",
       "obrigatorio": false,
       "ajuda": "Com link, a chamada vira um botão clicável no e-mail."
+    },
+    {
+      "id": "ladoWallpaper",
+      "rotulo": "Lado do conteúdo no wallpaper",
+      "tipo": "escolha",
+      "opcoes": [
+        "Direita",
+        "Esquerda"
+      ],
+      "descricoes": {
+        "Direita": "Os ícones da área de trabalho ficam livres à esquerda (o mais comum)",
+        "Esquerda": "Para quem usa os ícones à direita"
+      }
+    },
+    {
+      "id": "fotoWallpaper",
+      "rotulo": "Foto no wallpaper",
+      "tipo": "escolha",
+      "opcoes": [
+        "Fundo inteiro",
+        "Metade da tela",
+        "Em parte",
+        "Sem foto"
+      ],
+      "descricoes": {
+        "Fundo inteiro": "A foto cobre a tela; o lado do texto ganha a cor da campanha em degradê",
+        "Metade da tela": "A foto ocupa o lado livre (dos ícones) e o texto fica no outro",
+        "Em parte": "A foto entra num box da marca, ao lado do texto",
+        "Sem foto": "Cor da campanha e formas da Key Art"
+      }
     }
   ],
   "secoes": [
@@ -195,6 +262,14 @@
         "cabecalho",
         "titulo",
         "subtitulo"
+      ]
+    },
+    {
+      "id": "pecas",
+      "nome": "Desdobramento",
+      "fixa": true,
+      "campos": [
+        "pecas"
       ]
     },
     {
@@ -237,6 +312,15 @@
       ],
       "vazio": "Automático, pela linha da campanha",
       "seCampanha": true
+    },
+    {
+      "id": "wallpaper",
+      "nome": "Wallpaper",
+      "campos": [
+        "ladoWallpaper",
+        "fotoWallpaper"
+      ],
+      "vazio": "Conteúdo à direita, foto em metade da tela"
     }
   ],
   "publicos": {
@@ -281,7 +365,8 @@
           "png",
           "jpg",
           "pdf"
-        ]
+        ],
+        "opcao": null
       },
       {
         "id": "feed",
@@ -293,7 +378,8 @@
         "exportar": [
           "png",
           "jpg"
-        ]
+        ],
+        "opcao": "Post feed (rede social)"
       },
       {
         "id": "story",
@@ -309,7 +395,8 @@
         "exportar": [
           "png",
           "jpg"
-        ]
+        ],
+        "opcao": "Story"
       },
       {
         "id": "email",
@@ -320,11 +407,12 @@
         "exportar": [
           "html",
           "png"
-        ]
+        ],
+        "opcao": "E-mail marketing"
       },
       {
         "id": "banner",
-        "nome": "Banner site",
+        "nome": "Banner site / Portal Unimed",
         "largura": 1500,
         "altura": 500,
         "margem": 50,
@@ -332,6 +420,64 @@
         "exportar": [
           "png",
           "jpg"
+        ],
+        "opcao": "Banner site / Portal Unimed"
+      },
+      {
+        "id": "carrossel",
+        "nome": "Carrossel",
+        "tipo": "carrossel",
+        "opcao": "Carrossel",
+        "largura": 1080,
+        "altura": 1350,
+        "margem": 90,
+        "uso": "Instagram e LinkedIn: título, frase de apoio e chamada.",
+        "exportar": [
+          "png",
+          "jpg"
+        ]
+      },
+      {
+        "id": "a3",
+        "nome": "Cartaz A3",
+        "opcao": "Cartaz A3",
+        "largura": 1754,
+        "altura": 2480,
+        "margem": 150,
+        "impresso": true,
+        "uso": "Mural e gráfica · 297 × 420 mm.",
+        "exportar": [
+          "pdf",
+          "png",
+          "jpg"
+        ]
+      },
+      {
+        "id": "a5",
+        "nome": "Flyer A5",
+        "opcao": "Flyer A5",
+        "largura": 874,
+        "altura": 1240,
+        "margem": 76,
+        "impresso": true,
+        "uso": "Distribuição e balcão · 148 × 210 mm.",
+        "exportar": [
+          "pdf",
+          "png",
+          "jpg"
+        ]
+      },
+      {
+        "id": "wallpaper",
+        "nome": "Wallpaper",
+        "tipo": "wallpaper",
+        "opcao": "Wallpaper",
+        "largura": 1920,
+        "altura": 1080,
+        "uso": "Tela do computador: conteúdo de um lado só, ícones livres do outro.",
+        "exportar": [
+          "jpg",
+          "png"
         ]
       }
     ],
@@ -348,7 +494,8 @@
           "png",
           "jpg",
           "pdf"
-        ]
+        ],
+        "opcao": null
       },
       {
         "id": "post",
@@ -360,7 +507,25 @@
         "exportar": [
           "png",
           "jpg"
-        ]
+        ],
+        "opcao": "Post feed (rede social)"
+      },
+      {
+        "id": "story",
+        "nome": "Story",
+        "largura": 1080,
+        "altura": 1920,
+        "margem": 90,
+        "margens": {
+          "topo": 250,
+          "base": 340
+        },
+        "uso": "Instagram e WhatsApp. Áreas do app livres em cima e embaixo.",
+        "exportar": [
+          "png",
+          "jpg"
+        ],
+        "opcao": "Story"
       },
       {
         "id": "email",
@@ -371,7 +536,8 @@
         "exportar": [
           "html",
           "png"
-        ]
+        ],
+        "opcao": "E-mail marketing"
       },
       {
         "id": "banner",
@@ -383,6 +549,64 @@
         "exportar": [
           "png",
           "jpg"
+        ],
+        "opcao": "Banner site / Portal Unimed"
+      },
+      {
+        "id": "carrossel",
+        "nome": "Carrossel",
+        "tipo": "carrossel",
+        "opcao": "Carrossel",
+        "largura": 1080,
+        "altura": 1350,
+        "margem": 90,
+        "uso": "Instagram e LinkedIn: título, frase de apoio e chamada.",
+        "exportar": [
+          "png",
+          "jpg"
+        ]
+      },
+      {
+        "id": "a3",
+        "nome": "Cartaz A3",
+        "opcao": "Cartaz A3",
+        "largura": 1754,
+        "altura": 2480,
+        "margem": 150,
+        "impresso": true,
+        "uso": "Mural e gráfica · 297 × 420 mm.",
+        "exportar": [
+          "pdf",
+          "png",
+          "jpg"
+        ]
+      },
+      {
+        "id": "a5",
+        "nome": "Flyer A5",
+        "opcao": "Flyer A5",
+        "largura": 874,
+        "altura": 1240,
+        "margem": 76,
+        "impresso": true,
+        "uso": "Distribuição e balcão · 148 × 210 mm.",
+        "exportar": [
+          "pdf",
+          "png",
+          "jpg"
+        ]
+      },
+      {
+        "id": "wallpaper",
+        "nome": "Wallpaper",
+        "tipo": "wallpaper",
+        "opcao": "Wallpaper",
+        "largura": 1920,
+        "altura": 1080,
+        "uso": "Tela do computador: conteúdo de um lado só, ícones livres do outro.",
+        "exportar": [
+          "jpg",
+          "png"
         ]
       }
     ]

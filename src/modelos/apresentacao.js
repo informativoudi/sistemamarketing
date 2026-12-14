@@ -31,9 +31,19 @@
     return (base || '').replace(/\/?$/, '/') + caminho.replace(/^\//, '');
   }
   function limpar(v) { return String(v == null ? '' : v).replace(/[ \t]+/g, ' ').trim(); }
-  function puro(t) { return String(t || '').replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2'); }
+  var RE_BOX = /^>>(?:\(([a-z0-9-]+)\))?[ \t]*/i;
+  function puro(t) {
+    return String(t || '').replace(RE_BOX, '').replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+      .replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
+  }
+  /* Cores do realce e do box (as mesmas da barra de formatação); definidas em render(). */
+  var REALCES = {};
+  function corRealce(id) { return REALCES[id] || REALCES.verde || REALCES[Object.keys(REALCES)[0]] || { fundo: '#cde3bb', texto: '#00433f' }; }
   function rico(t, cor) {
-    return esc(t).replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;' + (cor ? 'color:' + cor + ';' : '') + '">$1</strong>')
+    return esc(String(t || '').replace(RE_BOX, '')).replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==|==([\s\S]+?)==/gi, function (m, id, a, b) {
+      var r = corRealce(id || '');
+      return '<span style="background:' + r.fundo + ';color:' + r.texto + ';border-radius:999px;padding:0 .28em;-webkit-box-decoration-break:clone;box-decoration-break:clone;">' + (a || b) + '</span>';
+    }).replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;' + (cor ? 'color:' + cor + ';' : '') + '">$1</strong>')
       .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
   }
   function dataBR(v) {
@@ -52,10 +62,19 @@
     var t = String(roteiro || '').replace(/\r\n?/g, '\n');
     if (/^\s*#{1,2}\s+\S/m.test(t)) return t;
     var partes = t.split(/\n[ \t]*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+    function curta(l) { var pu = puro(l); return !RE_BOX.test(l) && pu.length <= 80 && !/[.!?;,:…]$/.test(pu) && !LISTA.test(l) && !NUMERO.test(pu) && !INDICADOR.test(l); }
+    // "Título" + linhas de tópicos/números no mesmo parágrafo: a 1ª linha é o título do slide.
+    partes = partes.reduce(function (acc, p) {
+      var ls = p.split('\n');
+      if (ls.length > 1 && curta(ls[0]) && ls.slice(1).every(function (l) { return LISTA.test(l) || NUMERO.test(puro(l)) || INDICADOR.test(l); })) acc.push(ls[0], ls.slice(1).join('\n'));
+      else acc.push(p);
+      return acc;
+    }, []);
+    var eTit = partes.map(function (p, i) { return p.indexOf('\n') < 0 && curta(p) && i < partes.length - 1; });
     return partes.map(function (p, i) {
-      var pu = puro(p);
-      var titulo = p.indexOf('\n') < 0 && pu.length <= 80 && !/[.!?;,:…]$/.test(pu) && !LISTA.test(p) && i < partes.length - 1;
-      return titulo ? '## ' + p : p;
+      if (!eTit[i]) return p;
+      // Título seguido de outro título: vira divisória de seção.
+      return (eTit[i + 1] ? '# ' : '## ') + p;
     }).join('\n\n');
   }
   function ler(roteiro) {
@@ -77,9 +96,9 @@
       if (cheias.length >= 2 && cheias.length <= 6 && ind.every(Boolean)) {
         s.tipo = 'indicadores'; s.itens = ind.map(function (x) { return { valor: x[1].trim(), rotulo: x[2].trim() }; }); return;
       }
-      if (/^>/.test(cheias[0])) {
+      if (/^>(?!>)/.test(cheias[0])) {
         s.tipo = 'citacao';
-        s.frase = cheias.filter(function (l) { return /^>/.test(l); }).map(function (l) { return l.replace(/^>\s*/, ''); }).join(' ');
+        s.frase = cheias.filter(function (l) { return /^>(?!>)/.test(l); }).map(function (l) { return l.replace(/^>\s*/, ''); }).join(' ');
         var a = cheias.filter(function (l) { return /^(—|–|--)\s*/.test(l); })[0];
         s.autor = a ? a.replace(/^(—|–|--)\s*/, '') : '';
         return;
@@ -122,6 +141,9 @@
     var porque = [];
     var ka = !/^Institucional/i.test(dados.visual || '');
     var r = ler(dados.roteiro);
+    // O título da apresentação repetido na 1ª linha do roteiro já está na capa.
+    var norm = function (x) { return puro(x).toLowerCase().replace(/\s+/g, ' ').trim(); };
+    if (r.slides.length && /^(divisoria|titulo)$/.test(r.slides[0].tipo) && norm(r.slides[0].titulo) === norm(dados.titulo)) r.slides.shift();
     var comIcones = !/sem/i.test(dados.icones || ''), comEspacos = !/sem/i.test(dados.espacos || '');
     var Ic = raiz.UnimedIcones, espacos = 0, premium = { destaque: 0, cartoes: 0, passos: 0 };
     r.slides.forEach(function (s, i) {
@@ -151,8 +173,10 @@
     if (r.soltas) porque.push(r.soltas + (r.soltas > 1 ? ' linhas antes do primeiro título ficaram de fora' : ' linha antes do primeiro título ficou de fora') + ': comece cada slide com ## Título.');
     var marcaLogo = /Grupo/i.test(dados.marca || '') ? 'interno' : 'externo';
     var logo = marca.logos[marcaLogo];
+    var realces = {};
+    ((formato.formatacao && formato.formatacao.realces) || []).forEach(function (x) { realces[x.id] = { fundo: marca.cores[x.cor] || x.cor, texto: marca.cores[x.texto] || x.texto }; });
     return {
-      apresentacao: true, ka: ka, slides: lista, logo: logo, logoNome: logo.nome,
+      apresentacao: true, ka: ka, realces: realces, slides: lista, logo: logo, logoNome: logo.nome,
       variante: 'slides', varianteNome: 'APRESENTAÇÃO',
       caracteres: puro(dados.roteiro || '').length,
       publico: { nome: dados.marca || 'Unimed Uberlândia', logo: logo },
@@ -207,6 +231,27 @@
       return '<img data-x="img" src="' + esc(url(ctx.base, src)) + '" alt="' + esc(L.nome) + '" style="position:absolute;left:' + x + 'px;top:' + y + 'px;height:' + alt + 'px;width:' + Math.round(alt * L.proporcao) + 'px;">';
     };
 
+    /* Formas da Key Art: um recorte do mosaico (escada, faixa ou bloco), como imagem.
+       No visual institucional, formas lisas da marca (box com um canto reto). */
+    var formas = function (x, y, cols, rows, T, semente, pular) {
+      if (!ctx.ka) return '';
+      var KA = raiz.UnimedKeyArt;
+      var svg = KA.mosaicoSvg(cols * T, rows * T, T, cols, rows, C.P, KA.sorteio(KA.semente(semente + (d.titulo || ''))), pular)
+        .replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/ style="[^"]*"/, '');
+      return '<img data-x="img" alt="" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '" style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + cols * T + 'px;height:' + rows * T + 'px;">';
+    };
+    /* Texto corrido em fluxo: cada parágrafo é um texto; parágrafo em box (>>) vira painel da marca. */
+    var fluxo = function (x, y, w, fs, paragrafos) {
+      return '<div style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;">' + paragrafos.map(function (pp) {
+        var m = RE_BOX.exec(pp);
+        if (m) {
+          var r = corRealce(m[1] || '');
+          return '<div data-x="caixa" style="background:' + r.fundo + ';border-radius:' + BOX(Math.round(fs * 0.9)) + ';padding:' + Math.round(fs * 0.75) + 'px ' + Math.round(fs * 0.95) + 'px;margin:0 0 ' + Math.round(fs * 0.9) + 'px;">' +
+            '<p data-x="texto" style="margin:0;font-size:' + fs + 'px;line-height:1.45;font-weight:600;color:' + r.texto + ';">' + rico(pp, r.texto) + '</p></div>';
+        }
+        return '<p data-x="texto" style="margin:0 0 ' + Math.round(fs * 0.8) + 'px;font-size:' + fs + 'px;line-height:1.5;font-weight:400;color:' + C.corpo + ';">' + rico(pp, C.tinta) + '</p>';
+      }).join('') + '</div>';
+    };
     if (s.tipo === 'capa' || s.tipo === 'encerramento' || s.tipo === 'divisoria' || s.tipo === 'citacao') { fundo = C.escuro; escuro = true; }
 
     if (s.tipo === 'capa') {
@@ -259,7 +304,8 @@
 
     if (s.tipo === 'titulo') {
       h.push(caixa(MX, 470, 120, 14, C.destaque));
-      h.push(titulo(s.titulo, MX, 520, 1500, C.tinta, 120));
+      h.push(titulo(s.titulo, MX, 520, ctx.ka ? 1180 : 1500, C.tinta, 120));
+      h.push(formas(W - 3 * 180, 0, 3, 3, 180, 'tit' + s.n, function (c, r) { return c < 2 - r; }));
     }
 
     var icone = function (nome, x, y, tam, cor) {
@@ -279,8 +325,13 @@
       h.push(texto('p', MX, 310, 1000, 'font-size:26px;line-height:1.2;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:' + C.acento + ';', esc(puro(s.titulo))));
       var tp = puro(s.paragrafos[0]).length > 110 ? 64 : 80;
       h.push(texto('p', MX, 370, 1240, 'font-family:' + ctx.slab + ';font-size:' + tp + 'px;line-height:1.12;font-weight:700;letter-spacing:-1px;color:' + C.tinta + ';', rico(s.paragrafos[0], C.acento)));
-      h.push(caixa(1520, 0, 400, 400, ctx.ka ? '#e6f2ea' : '#eef3ef', 0, 'border-radius:0 0 0 200px;'));
-      h.push(caixa(1640, 760, 280, 320, ctx.ka ? C.P.citrico : C.destaque, 0, 'border-radius:140px 0 0 0;opacity:.9;'));
+      if (ctx.ka) {
+        h.push(formas(W - 3 * 150, 0, 3, 2, 150, 'dest' + s.n, function (c, r) { return r === 1 && c === 0; }));
+        h.push(formas(W - 150, 450, 1, 2, 150, 'dest2' + s.n));
+      } else {
+        h.push(caixa(1520, 0, 400, 400, '#eef3ef', 0, 'border-radius:0 0 0 200px;'));
+        h.push(caixa(1640, 760, 280, 320, C.destaque, 0, 'border-radius:140px 0 0 0;opacity:.9;'));
+      }
     }
 
     if (s.tipo === 'cartoes') {
@@ -293,7 +344,8 @@
       s.itens.forEach(function (it, i) {
         var cx = MX + (i % nc) * (cw2 + gp), cy = ty + Math.floor(i / nc) * (chh + gp);
         h.push(caixa(cx, cy, cw2, chh, C.cartao, 40, 'border:3px solid ' + (ctx.ka ? '#c4ebd9' : C.borda) + ';box-sizing:border-box;'));
-        h.push('<div data-x="caixa" style="position:absolute;left:' + (cx + 40) + 'px;top:' + (cy + 40) + 'px;width:76px;height:76px;border-radius:50%;background:' + (ctx.ka ? '#e6f6ef' : '#eef3ef') + ';"></div>');
+        var tintas = ctx.ka ? [C.P.citrico, '#bfe6ef', '#ffd98a', '#c4ebd9', '#f9c9d1', '#e9dfd0'] : ['#eef3ef'];
+        h.push(caixa(cx + 40, cy + 40, 76, 76, tintas[i % tintas.length], 22));
         h.push(icone((s.icones || [])[i] || 'check', cx + 58, cy + 58, 40, C.acento));
         var fsz = puro(it).length > 70 ? 28 : 32;
         h.push(texto('p', cx + 40, cy + 146, cw2 - 80, 'font-size:' + fsz + 'px;line-height:1.3;font-weight:600;color:' + C.corpo + ';', rico(it, C.tinta)));
@@ -302,6 +354,7 @@
 
     if (s.tipo === 'passos') {
       h.push(titulo(s.titulo, MX, 120, 1400));
+      h.push(formas(W - 4 * 110, 0, 4, 1, 110, 'pas' + s.n, function (c) { return c === 0; }));
       var np = s.itens.length, larg = W - 2 * MX, pw = larg / np, ly = 470;
       h.push(caixa(MX + pw / 2, ly + 43, larg - pw, 6, ctx.ka ? '#c4ebd9' : C.borda, 0));
       s.itens.forEach(function (it, i) {
@@ -316,32 +369,34 @@
       // Texto curto + espaço de imagem sangrando à direita (espaço negativo do lado do texto).
       h.push(titulo(s.titulo, MX, 150, 900));
       if (s.icone) h.push(icone(s.icone, MX, 92, 44, C.acento));
-      h.push(texto('div', MX, 400, 860, 'font-size:34px;line-height:1.5;font-weight:400;color:' + C.corpo + ';', s.paragrafos.map(function (p) { return '<p style="margin:0 0 28px;">' + rico(p, C.tinta) + '</p>'; }).join('')));
+      h.push(fluxo(MX, 400, 860, 34, s.paragrafos));
       h.push(espaco(1100, 0, W - 1100, H));
+      h.push(formas(1100, H - 240, 2, 2, 120, 'img' + s.n, function (c, r) { return c === 1 && r === 0; }));
     } else if (s.tipo === 'texto') {
       if (s.icone) h.push(icone(s.icone, W - MX - 64, 132, 64, C.acento));
       h.push(titulo(s.titulo, MX, 120, 1300));
       var total = s.paragrafos.join(' ').length;
-      var fs = total > 900 ? 26 : total > 550 ? 30 : 36;
+      var fs = total > 900 ? 28 : total > 550 ? 34 : 40;
       var duas = total > 700 && s.paragrafos.length > 1;
       if (duas) {
         var meio = Math.ceil(s.paragrafos.length / 2);
         [s.paragrafos.slice(0, meio), s.paragrafos.slice(meio)].forEach(function (grupo, k) {
-          h.push(texto('div', MX + k * 840, 360, 780, 'font-size:' + fs + 'px;line-height:1.5;font-weight:400;color:' + C.corpo + ';', grupo.map(function (p) { return '<p style="margin:0 0 ' + Math.round(fs * 0.8) + 'px;">' + rico(p, C.tinta) + '</p>'; }).join('')));
+          h.push(fluxo(MX + k * 840, 360, 780, fs, grupo));
         });
       } else {
-        h.push(texto('div', MX, 360, 1180, 'font-size:' + fs + 'px;line-height:1.5;font-weight:400;color:' + C.corpo + ';', s.paragrafos.map(function (p) { return '<p style="margin:0 0 ' + Math.round(fs * 0.8) + 'px;">' + rico(p, C.tinta) + '</p>'; }).join('')));
-        h.push(caixa(1480, 360, 312, 312, ctx.ka ? C.P.citrico : C.destaque, 72));
-        h.push(caixa(1600, 560, 192, 192, C.acento, 48));
+        h.push(fluxo(MX, 360, 1180, fs, s.paragrafos));
+        if (ctx.ka) h.push(formas(W - 2 * 170, 240, 2, 3, 170, 'txt' + s.n, function (c, r) { return c === 0 && r !== 1; }));
+        else { h.push(caixa(1480, 360, 312, 312, C.destaque, 72)); h.push(caixa(1600, 560, 192, 192, C.acento, 48)); }
       }
     }
 
     if (s.tipo === 'lista') {
       h.push(titulo(s.titulo, MX, 120, 1400));
-      if (s.icone) h.push(icone(s.icone, W - MX - 64, 132, 64, C.acento));
+      if (s.icone) h.push(icone(s.icone, W - MX - 64 - (ctx.ka ? 60 : 0), 132, 64, C.acento));
       var y0 = 340;
       if (s.intro) { h.push(texto('p', MX, y0, 1400, 'font-size:32px;line-height:1.45;color:' + C.suave + ';', rico(s.intro, C.tinta))); y0 += 120; }
       var cols = s.itens.length >= 6 ? 2 : 1, porCol = Math.ceil(s.itens.length / cols);
+      if (ctx.ka) h.push(formas(W - 96, 0, 1, Math.ceil(H / 96), 96, 'lst' + s.n));
       var colW = cols === 2 ? 780 : 1400, passo = Math.min(110, Math.floor((H - 150 - y0) / porCol));
       var ifs = passo < 80 ? 28 : 34;
       s.itens.forEach(function (it, i) {
@@ -354,6 +409,7 @@
 
     if (s.tipo === 'indicadores') {
       h.push(titulo(s.titulo, MX, 120, 1400));
+      h.push(formas(W - 2 * 110, 0, 2, 2, 110, 'ind' + s.n, function (c, r) { return c === 0 && r === 1; }));
       var n = s.itens.length, linhas = n > 4 ? 2 : 1, porLinha = Math.ceil(n / linhas);
       var gap = 32, cw = Math.floor((W - 2 * MX - gap * (porLinha - 1)) / porLinha);
       var ch = linhas === 2 ? 270 : 400, yi = linhas === 2 ? 360 : 420;
@@ -369,7 +425,7 @@
     }
 
     if (!escuro) h.push(rodape(C.suave));
-    if (!escuro && ctx.ka && !s.icone && !s.comImagem) h.push(caixa(W - MX - 60, 88, 60, 60, C.P.laranja, 0));
+    if (!escuro && ctx.ka && !s.icone && !s.comImagem && /^(cartoes)$/.test(s.tipo)) h.push(caixa(W - MX - 60, 88, 60, 60, C.P.laranja, 0));
     var nota = s.tipo === 'capa' ? 'Capa' : s.tipo === 'encerramento' ? 'Encerramento' : (s.titulo ? puro(s.titulo) : '');
     return '<section data-x="pagina" data-notas="' + esc('Slide ' + s.n + (nota ? ' · ' + nota : '') + (ctx.codigo ? ' · peça ' + ctx.codigo : '')) + '" style="position:relative;width:' + W + 'px;height:' + H + 'px;overflow:hidden;background:' + fundo + ';margin:0 0 40px;">' + h.join('') + '</section>';
   }
@@ -381,6 +437,7 @@
 
   function render(plano, dados, marca, opcoes) {
     opcoes = opcoes || {};
+    REALCES = plano.realces || {};
     var ctx = { plano: plano, dados: dados, base: opcoes.baseUrl || '', ka: plano.ka, C: paleta(raiz.UnimedTendencias, marca, plano.ka), slab: marca.tipografia.familiaSlab || "'Unimed Slab', Georgia, serif", codigo: opcoes.codigo || '' };
     var corpo = plano.slides.map(function (s) { return slide(s, ctx); }).join('');
     return '<!doctype html>\n<!-- Apresentação ' + esc(opcoes.codigo || '') + ' · Estúdio de Peças Unimed Uberlândia -->\n<html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(puro(dados.titulo)) + '</title><style>' + fontes(marca, ctx.base) +

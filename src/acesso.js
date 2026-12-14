@@ -156,6 +156,9 @@
     if (!nav) return;
     nav.textContent = '';
     nav.appendChild(el('a', { href: 'index.html', texto: 'Criar peça' }));
+    var ac = el('a', { href: 'index.html?pagina=campanhas', texto: 'Campanhas' });
+    if (/[?&]pagina=campanhas/.test(location.search)) ac.setAttribute('aria-current', 'page');
+    nav.appendChild(ac);
     var itens = [['painel.html', 'Painel'], ['mudancas.html', 'Pedidos de mudança'], ['atualizar.html', 'Atualizar peças'], ['nucleo.html', 'Núcleo da Marca'], ['radar.html', 'Radar']];
     if (memoria && memoria.admin) itens.push(['acessos.html', 'Acessos']);
     itens.forEach(function (i) {

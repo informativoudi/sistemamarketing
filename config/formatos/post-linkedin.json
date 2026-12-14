@@ -111,6 +111,7 @@
         "Automático",
         "Foto (Master)",
         "Mosaico",
+        "Formas grandes",
         "Pílulas e pontos",
         "Ícones",
         "Tipográfico",
@@ -125,7 +126,8 @@
         "Ícones": "Fundo amarelo e cards com ícones",
         "Tipográfico": "Título gigante como imagem, faixa de mosaico",
         "Foto dividida": "Foto sangrada em metade da peça",
-        "Foto cheia": "Foto ocupa a peça, texto sobre degradê"
+        "Foto cheia": "Foto ocupa a peça, texto sobre degradê",
+        "Formas grandes": "Poucas formas grandes da Key Art, mais respiro"
       },
       "visual": "layout"
     },

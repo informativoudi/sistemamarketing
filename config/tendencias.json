@@ -78,7 +78,8 @@
         "icones",
         "tipografico",
         "dividido",
-        "fotocheia"
+        "fotocheia",
+        "formas"
       ],
       "estiloPadrao": "foto",
       "selo": ""
@@ -106,7 +107,8 @@
         "foto",
         "tipografico",
         "dividido",
-        "fotocheia"
+        "fotocheia",
+        "formas"
       ],
       "estiloPadrao": "icones",
       "selo": "Campanha interna"
@@ -187,6 +189,15 @@
       "fotocheia": {
         "nome": "Foto cheia",
         "descricao": "Foto ocupa a peça inteira e o texto fica sobre um degradê petróleo.",
+        "fundo": "petroleo",
+        "texto": "branco",
+        "destaque": "citrico",
+        "legenda": "citrico",
+        "textura": "papel"
+      },
+      "formas": {
+        "nome": "Formas grandes",
+        "descricao": "Poucas formas grandes da Key Art (quarto de círculo, meia-lua, arco, ponto) em três cores, sobre o petróleo. Mais respiro, mais premium.",
         "fundo": "petroleo",
         "texto": "branco",
         "destaque": "citrico",

@@ -158,7 +158,7 @@
       variante: 'documento', estilo: estilo, tamanho: tam, pagina: T, margem: MARG, larguraTexto: LARG,
       caracteres: caracteres, blocos: itens, figuras: figuras, comTabela: comTabela,
       ficha: {
-        titulo: limpar(dados.titulo), area: limpar(dados.area) || '—', classificacao: dados.classificacao || 'Interno',
+        titulo: limpar(dados.titulo), nominacao: limpar(dados.nominacao) || limpar(dados.titulo), area: limpar(dados.donoProcesso) || limpar(dados.area) || '—', classificacao: dados.classificacao || 'Interno',
         dataAprovacao: dataBR(dados.dataAprovacao), dataRevisao: dataBR(dados.dataRevisao), versao: limpar(dados.versao) || '1.0'
       },
       realces: (formato.formatacao && formato.formatacao.realces) || [],
@@ -321,7 +321,7 @@
       cab = '<div class="cabeca">' + formas +
         (plano.comTabela === false ? '' : (function () {
           function td(n, rot, val, cls) { return '<td colspan="' + n + '"' + (cls ? ' class="' + cls + '"' : '') + ' data-x="caixa"><span class="rot" data-x="texto">' + rot + '</span><span class="val" data-x="texto">' + esc(val) + '</span></td>'; }
-          return '<table class="ficha" data-x="caixa"><tr>' + td(6, 'Nominação do documento', f.titulo, 'destaque') + '</tr>' +
+          return '<table class="ficha" data-x="caixa"><tr>' + td(6, 'Nominação do documento', f.nominacao, 'destaque') + '</tr>' +
             '<tr>' + td(3, 'Área | Dono do processo', f.area) + td(3, 'Classificação da informação', f.classificacao) + '</tr>' +
             '<tr>' + td(2, 'Data da 1ª aprovação', f.dataAprovacao) + td(2, 'Data da última revisão', f.dataRevisao) + td(2, 'Versão', f.versao) + '</tr></table>';
         })()) + '</div>';
@@ -336,7 +336,7 @@
         '<p class="ce-rodape" data-x="texto">Versão ' + esc(f.versao) + ' · ' + esc(f.classificacao) + '</p></div></div>';
     } else {
       capa = '<div class="pagina capa" data-x="pagina"><div class="capa-card" data-x="caixa">' +
-        '<img class="capa-logo" data-x="img" src="' + esc(url(base, 'assets/logos/unimed-box-branco.png')) + '" alt="Unimed Uberlândia">' +
+        '<img class="capa-logo" data-x="img" src="' + esc(url(base, 'assets/logos/unimed-box.png')) + '" alt="Unimed Uberlândia">' +
         '<div class="capa-miolo"><p class="capa-chapeu" data-x="texto">' + esc(f.area) + '</p><h1 data-x="texto">' + esc(f.titulo) + '</h1><div class="capa-barra" data-x="caixa"></div></div>' +
         '<p class="capa-rodape" data-x="texto">Versão ' + esc(f.versao) + ' · ' + esc(f.classificacao) + '<br><b>Unimed Uberlândia</b></p></div></div>';
     }
@@ -361,7 +361,7 @@
       '.capa-el h1{font-size:' + P(54) + ';text-transform:none;font-family:' + FS + ';font-weight:700;line-height:1.04;}' +
       '.ce-rodape{margin:' + P(22) + ' 0 0;font-size:' + P(13) + ';color:rgba(255,255,255,.8);}' +
       // páginas internas
-      '.corpo{padding:' + mg + 'px;}.cabeca{margin-bottom:' + P(26) + ';}.formas{display:block;height:' + P(34) + ';width:auto;margin:0 0 ' + P(10) + ' auto;}' +
+      '.corpo{padding:' + mg + 'px;}.cabeca{margin-bottom:' + P(30) + ';}.cab-el{margin-bottom:' + P(34) + ';}.formas{display:block;height:' + P(34) + ';width:auto;margin:0 0 ' + P(10) + ' auto;}' +
       '.cab-el{display:flex;align-items:center;justify-content:space-between;gap:' + P(20) + ';border-bottom:1px solid ' + c.borda + ';padding-bottom:' + P(12) + ';}.cab-el .formas{height:' + P(26) + ';margin:0;}' +
       '.run{margin:0;font-size:' + P(11) + ';font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:' + c.textoSuave + ';}' +
       '.ficha{width:100%;border-collapse:separate;border-spacing:0;border:1px solid ' + c.borda + ';border-radius:' + P(4) + ' ' + P(12) + ' ' + P(12) + ' ' + P(12) + ';overflow:hidden;table-layout:fixed;}' +
@@ -371,9 +371,9 @@
       '.val{display:block;margin-top:2px;font-size:' + P(11) + ';font-weight:800;text-transform:uppercase;color:' + c.verdeEscuro + ';line-height:1.3;}' +
       '.conteudo{position:absolute;left:' + mg + 'px;right:' + mg + 'px;bottom:' + P(70) + ';overflow:hidden;}' +
       '.rodape{position:absolute;left:' + mg + 'px;right:' + mg + 'px;bottom:' + P(30) + ';font-size:' + P(10) + ';color:' + c.textoSuave + ';display:flex;justify-content:space-between;}' +
-      '.bl{margin:0 0 ' + P(14) + ';}p.bl,.conceito p,.aviso p{font-size:' + P(15) + ';line-height:1.65;text-align:justify;}' +
+      '.bl{margin:0 0 ' + P(16) + ';}p.bl,.conceito p,.aviso p{font-size:' + P(15) + ';line-height:1.65;text-align:justify;}' +
       // seção do documento interno
-      '.sec{display:flex;align-items:center;gap:' + P(12) + ';margin:' + P(22) + ' 0 ' + P(12) + ';}.sec:first-child{margin-top:0;}' +
+      '.sec{display:flex;align-items:center;gap:' + P(12) + ';margin:' + P(30) + ' 0 ' + P(14) + ';}.sec:first-child{margin-top:0;}' +
       '.num{flex:none;width:' + P(34) + ';height:' + P(34) + ';border-radius:' + P(10) + ' ' + P(10) + ' ' + P(10) + ' ' + P(3) + ';background:' + c.institucional + ';color:#fff;font-weight:800;font-size:' + P(15) + ';display:flex;align-items:center;justify-content:center;}' +
       '.sec h2{margin:0;flex:1;font-size:' + P(22) + ';line-height:1.2;font-weight:800;color:' + c.verdeEscuro + ';}' +
       '.sec-ico-i{flex:none;width:' + P(34) + ';height:' + P(34) + ';border-radius:50%;background:' + c.apoioVerde + ';display:flex;align-items:center;justify-content:center;}.sec-ico-i img{width:' + P(18) + ';height:' + P(18) + ';display:block;}' +
@@ -385,17 +385,17 @@
       '.sec-ico{width:' + P(48) + ';height:' + P(48) + ';border-radius:' + P(14) + ' ' + P(14) + ' 0 ' + P(14) + ';background:' + c.apoioVerde + ';display:flex;align-items:center;justify-content:center;}.sec-ico img{width:' + P(24) + ';height:' + P(24) + ';display:block;}' +
       '.sec-el h2{margin:' + P(10) + ' 0 0;font-family:' + FS + ';font-size:' + P(28) + ';line-height:1.12;font-weight:700;color:' + c.verdeEscuro + ';}' +
       '.sec-linha{width:' + P(56) + ';height:' + P(4) + ';background:' + c.citrico + ';margin-top:' + P(14) + ';}' +
-      '.sub-el{display:flex;align-items:center;gap:' + P(10) + ';margin:' + P(22) + ' 0 ' + P(10) + ';}.sub-ico{flex:none;width:' + P(28) + ';height:' + P(28) + ';border-radius:50%;background:' + c.apoioVerde + ';display:flex;align-items:center;justify-content:center;}.sub-ico img{width:' + P(15) + ';height:' + P(15) + ';display:block;}' +
+      '.sub-el{display:flex;align-items:center;gap:' + P(10) + ';margin:' + P(26) + ' 0 ' + P(12) + ';}.sub-ico{flex:none;width:' + P(28) + ';height:' + P(28) + ';border-radius:50%;background:' + c.apoioVerde + ';display:flex;align-items:center;justify-content:center;}.sub-ico img{width:' + P(15) + ';height:' + P(15) + ';display:block;}' +
       '.sub-el h3{margin:0;font-size:' + P(18) + ';line-height:1.25;font-weight:800;color:' + c.verdeEscuro + ';}' +
       // listas, box, avisos, frases, cartões e espaços
-      'ul.bl{padding:0;list-style:none;}ul.bl li{position:relative;padding-left:' + P(20) + ';font-size:' + P(15) + ';line-height:1.6;margin-bottom:' + P(6) + ';text-align:justify;}' +
+      'ul.bl{padding:0;list-style:none;}ul.bl li{position:relative;padding-left:' + P(20) + ';font-size:' + P(15) + ';line-height:1.6;margin-bottom:' + P(8) + ';text-align:justify;}' +
       'ul.bl li .bul{position:absolute;left:2px;top:' + P(9) + ';width:' + P(7) + ';height:' + P(7) + ';background:' + c.institucional + ';border-radius:2px 2px 0 2px;}' +
       '.conceito{border-radius:' + P(4) + ' ' + P(14) + ' ' + P(14) + ' ' + P(14) + ';padding:' + P(16) + ' ' + P(20) + ';}.conceito p{margin:0 0 ' + P(8) + ';font-size:' + P(14) + ';}.conceito>*:last-child{margin-bottom:0;}' +
       '.conceito ul.na-box{margin:0 0 ' + P(8) + ';}.conceito ul.na-box li{font-size:' + P(14) + ';margin-bottom:' + P(4) + ';}.conceito ul.na-box li .bul{background:' + c.verdeEscuro + ';}' +
       '.termo{font-weight:800;color:' + c.verdeEscuro + ';}strong{font-weight:700;color:' + c.verdeEscuro + ';}' +
       '.aviso{display:flex;gap:' + P(14) + ';align-items:flex-start;border-radius:' + P(14) + ' ' + P(14) + ' 0 ' + P(14) + ';padding:' + P(14) + ' ' + P(18) + ';}.aviso p{margin:0;font-size:' + P(14) + ';}' +
       '.av-ico{flex:none;width:' + P(32) + ';height:' + P(32) + ';border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;}.av-ico img{width:' + P(18) + ';height:' + P(18) + ';display:block;}' +
-      '.frase{margin:' + P(20) + ' 0 ' + P(20) + ';}.aspas{display:block;width:' + P(40) + ';height:' + P(6) + ';border-radius:' + P(3) + ' ' + P(3) + ' 0 ' + P(3) + ';background:' + c.citrico + ';margin-bottom:' + P(12) + ';}' +
+      '.frase{margin:' + P(26) + ' 0 ' + P(26) + ';}.aspas{display:block;width:' + P(40) + ';height:' + P(6) + ';border-radius:' + P(3) + ' ' + P(3) + ' 0 ' + P(3) + ';background:' + c.citrico + ';margin-bottom:' + P(12) + ';}' +
       '.frase p{margin:0;font-family:' + FS + ';font-size:' + P(21) + ';line-height:1.35;font-weight:700;color:' + c.verdeEscuro + ';text-align:left;}' +
       '.cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:' + P(12) + ';}' +
       '.cartao{display:flex;gap:' + P(12) + ';align-items:flex-start;background:#fff;border:1px solid ' + c.apoioVerde + ';border-radius:' + P(14) + ' ' + P(14) + ' 0 ' + P(14) + ';padding:' + P(14) + ';}' +
@@ -411,7 +411,7 @@
     // Título de seção nunca fica sozinho no fim da página: desce com o bloco seguinte.
     var script = '(function(){if(window.frameElement&&/html2canvas/.test(window.frameElement.className||""))return;' +
       'var fonte=document.getElementById("fonte"),molde=document.getElementById("molde"),lugar=document.getElementById("paginas");' +
-      'function pagina(){var p=molde.firstElementChild.cloneNode(true);lugar.appendChild(p);var c=p.querySelector(".conteudo");var cb=p.querySelector(".cabeca");c.style.top=(cb.offsetTop+cb.offsetHeight)+"px";return c;}' +
+      'function pagina(){var p=molde.firstElementChild.cloneNode(true);lugar.appendChild(p);var c=p.querySelector(".conteudo");var cb=p.querySelector(".cabeca");c.style.top=(cb.offsetTop+cb.offsetHeight+(parseFloat(getComputedStyle(cb).marginBottom)||0))+"px";return c;}' +
       'function titulo(e){return e&&(e.classList.contains("sec")||e.classList.contains("sec-el")||e.classList.contains("sub-el"));}' +
       'var vez=0;function montar(){var minha=++vez;lugar.innerHTML="";var bl=Array.prototype.slice.call(fonte.children).map(function(b){return b.cloneNode(true);});var c=pagina();' +
       'bl.forEach(function(b){c.appendChild(b);if(c.scrollHeight>c.clientHeight+1&&c.children.length>1){c.removeChild(b);' +
@@ -454,7 +454,7 @@
       return { dados: b, w: v.getUint32(16), h: v.getUint32(20) };
     }
     var imgs = {};
-    try { imgs.logo = await png(el ? 'assets/logos/unimed-box.png' : 'assets/logos/unimed-box-branco.png'); } catch (e) { /* segue sem */ }
+    try { imgs.logo = await png('assets/logos/unimed-box.png'); } catch (e) { /* segue sem */ }
     try { if (marca.recursos2027 && marca.recursos2027.mosaico) imgs.formas = await png(marca.recursos2027.mosaico); } catch (e) { /* segue sem */ }
     if (el) { try { var mzc = mosaicoCapa(1200, 400, f.titulo); if (mzc) imgs.mosaico = await rasterizar(mzc.src, mzc.w, mzc.h); } catch (e) { /* segue sem */ } }
 
@@ -544,7 +544,7 @@
     }
     var mar = [70, 140];
     var ficha = tabela(grid,
-      linha(celula(LARG, campoFicha('Nominação do documento', f.titulo), { span: 6, fundo: hex(c.apoioVerde), mar: mar })) +
+      linha(celula(LARG, campoFicha('Nominação do documento', f.nominacao), { span: 6, fundo: hex(c.apoioVerde), mar: mar })) +
       linha(celula(col * 3, campoFicha('Área | Dono do processo', f.area), { span: 3, mar: mar }) + celula(LARG - col * 3, campoFicha('Classificação da informação', f.classificacao), { span: 3, mar: mar })) +
       linha(celula(col * 2, campoFicha('Data da 1ª aprovação', f.dataAprovacao), { span: 2, mar: mar }) + celula(col * 2, campoFicha('Data da última revisão', f.dataRevisao), { span: 2, mar: mar }) + celula(LARG - col * 4, campoFicha('Versão', f.versao), { span: 2, mar: mar })),
       { borda: hex(c.borda) });

@@ -201,6 +201,24 @@
       "ajuda": "Envie do seu computador. Cada imagem entra no texto como [[imagem 1]], [[imagem 2]]… onde estiver o cursor; você pode mover essa linha para onde quiser. Sai na largura do texto, com os cantos da marca, no PDF e no Word."
     },
     {
+      "id": "nominacao",
+      "rotulo": "Nominação do documento",
+      "tipo": "texto",
+      "limite": 120,
+      "ajuda": "Em branco, usa o nome do documento. Se o Word enviado já tiver o cabeçalho, ele vem preenchido aqui e dá para mudar.",
+      "se": {
+        "campo": "estilo",
+        "valor": "Documento interno"
+      }
+    },
+    {
+      "id": "donoProcesso",
+      "rotulo": "Área | Dono do processo",
+      "tipo": "texto",
+      "limite": 90,
+      "ajuda": "Em branco, usa a sua área (a que você escolheu ao entrar)."
+    },
+    {
       "id": "classificacao",
       "rotulo": "Classificação da informação",
       "tipo": "escolha",
@@ -279,9 +297,11 @@
     },
     {
       "id": "ficha",
-      "nome": "Ficha do documento",
+      "nome": "Cabeçalho do documento",
       "fixa": true,
       "campos": [
+        "nominacao",
+        "donoProcesso",
         "classificacao",
         "versao",
         "dataAprovacao",

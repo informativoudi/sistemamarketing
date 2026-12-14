@@ -115,7 +115,7 @@
       "tipo": "texto-longo",
       "obrigatorio": true,
       "max": 3500,
-      "formatacao": "simples",
+      "formatacao": true,
       "ajuda": "Blocos separados por linha em branco. Linha curta sozinha, sem ponto final, é o título do bloco (\"O que muda\"). Tópicos com \"- \". Datas como \"1º de janeiro de 2027\" viram etiqueta. O texto não é alterado.",
       "exemplo": "O que muda\n\nA partir de 1º de janeiro de 2027, passa a ser obrigatória…\n\nO que você pode fazer desde já\n\n- Mantenha seu cadastro atualizado.\n- Converse com seu contador."
     },

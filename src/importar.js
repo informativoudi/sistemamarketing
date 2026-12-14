@@ -92,12 +92,52 @@
       } else if (lista) saida.push('- ' + t);
       else saida.push('\n' + t + '\n');
     }
+    // Cabeçalho padrão (Nominação, Área, Classificação, datas, versão): pode estar no cabeçalho
+    // da página ou numa tabela no começo do texto. Os valores vão para os campos do cabeçalho,
+    // que continuam editáveis; a tabela não se repete no conteúdo.
+    var ficha = {};
+    var ROTULOS = [
+      ['nominacao', /^(nominacao|nome do documento|titulo do documento)/],
+      ['donoProcesso', /^(area|dono do processo|setor|gerencia responsavel)/],
+      ['classificacao', /^classificacao/],
+      ['dataAprovacao', /(1a|primeira|1º|1ª)?\s*aprovacao/],
+      ['dataRevisao', /(ultima )?revisao/],
+      ['versao', /^versao/]
+    ];
+    function semAc(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^data d[ae] /, ''); }
+    function lerFicha(tbl) {
+      var achou = 0, cels = [];
+      Array.prototype.forEach.call(tbl.getElementsByTagNameNS(W, 'tc'), function (tc) { cels.push(filhos(tc, W, 'p').map(textoDe).filter(Boolean)); });
+      cels.forEach(function (ps, i) {
+        if (!ps.length) return;
+        var rotulo = ps[0], valor = ps.slice(1).join(' ');
+        var m2 = /^([^:]{3,40}):\s*(.+)$/.exec(rotulo);
+        if (!valor && m2) { rotulo = m2[1]; valor = m2[2]; }
+        var chave = null;
+        ROTULOS.some(function (r) { if (r[1].test(semAc(rotulo))) { chave = r[0]; return true; } return false; });
+        if (!chave || ficha[chave]) return;
+        if (!valor && cels[i + 1] && cels[i + 1].length) {
+          var prox = cels[i + 1].join(' ');
+          if (!ROTULOS.some(function (r) { return r[1].test(semAc(prox)); })) valor = prox;
+        }
+        achou++;
+        valor = limpo(valor).replace(/^[—–-]$/, '');
+        if (valor) ficha[chave] = valor;
+      });
+      return achou >= 2;
+    }
+    for (var hx in zip.files) {
+      if (!/^word\/header\d*\.xml$/.test(hx)) continue;
+      var hd = xml(await zip.file(hx).async('string'));
+      Array.prototype.forEach.call(hd.getElementsByTagNameNS(W, 'tbl'), lerFicha);
+    }
     var corpo = doc.getElementsByTagNameNS(W, 'body')[0];
     var nos = Array.prototype.slice.call(corpo.childNodes);
     for (var k = 0; k < nos.length; k++) {
       var n = nos[k];
       if (n.localName === 'p') await paragrafo(n);
       else if (n.localName === 'tbl') {
+        if (lerFicha(n)) continue; // é a tabela do cabeçalho
         Array.prototype.forEach.call(n.getElementsByTagNameNS(W, 'tr'), function (tr) {
           var cel = filhos(tr, W, 'tc').map(function (tc) { return filhos(tc, W, 'p').map(textoDe).filter(Boolean).join(' '); }).filter(Boolean);
           if (cel.length) saida.push('\n' + cel.join(' | ') + '\n');
@@ -107,7 +147,13 @@
         for (var j = 0; j < ps.length; j++) await paragrafo(ps[j]);
       }
     }
-    return { texto: saida.join('\n').replace(/\n{3,}/g, '\n\n').trim(), titulo: titulo, imagens: imagens };
+    // Datas no formato do campo (aaaa-mm-dd)
+    ['dataAprovacao', 'dataRevisao'].forEach(function (k) {
+      var m = ficha[k] && /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(ficha[k]);
+      if (m) ficha[k] = (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+      else delete ficha[k];
+    });
+    return { texto: saida.join('\n').replace(/\n{3,}/g, '\n\n').trim(), titulo: titulo || ficha.nominacao || '', imagens: imagens, ficha: ficha };
   }
 
   /* ---------- PowerPoint ---------- */

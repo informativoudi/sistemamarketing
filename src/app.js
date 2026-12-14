@@ -214,6 +214,7 @@
   /* Desenho da campanha: escolha visual, com a miniatura de cada layout da Key Art. */
   var MINI = {
     'Automático': '<rect x="1" y="1" width="62" height="38" rx="5" fill="none" stroke="#7a8582" stroke-dasharray="3 3"/><path d="M27 20l4-8 4 8-4 8z" fill="#00995d"/><circle cx="42" cy="14" r="2.5" fill="#f47920"/>',
+    'Formas grandes': '<rect width="64" height="40" rx="5" fill="#00433f"/><path d="M36 0h28v14a14 14 0 0 1-14-14z" fill="none"/><path d="M36 20V0a20 20 0 0 1 20 20z" fill="#d3d92b"/><path d="M44 40a10 10 0 0 1 20 0z" fill="#f47920"/><circle cx="58" cy="25" r="4" fill="#fff"/><path d="M36 40V20a20 20 0 0 0-0 0z" fill="#00995d"/><path d="M36 22h8a12 12 0 0 1-8 12z" fill="#00995d"/><rect x="6" y="18" width="22" height="4" fill="#fff"/><rect x="6" y="24" width="15" height="4" fill="#d3d92b"/>',
     'Foto (Master)': '<rect width="64" height="40" rx="5" fill="#00433f"/><rect x="36" y="8" width="22" height="24" rx="4" fill="#9fb8b3"/><rect x="6" y="20" width="22" height="4" fill="#fff"/><rect x="6" y="26" width="16" height="4" fill="#d3d92b"/>',
     'Mosaico': '<rect width="64" height="40" rx="5" fill="#00433f"/><path d="M38 0h13v13H38z" fill="#d3d92b"/><path d="M51 0a13 13 0 0 1 13 13H51z" fill="#00995d"/><circle cx="44.5" cy="19.5" r="6.5" fill="#f47920"/><path d="M51 13h13v13H51z" fill="#7dcbdb"/><path d="M38 26h13v14H38z" fill="#f9b000"/><path d="M51 40a13 13 0 0 1 13-14v14z" fill="#00995d"/><rect x="6" y="18" width="24" height="4" fill="#fff"/><rect x="6" y="24" width="16" height="4" fill="#d3d92b"/>',
     'Pílulas e pontos': '<rect width="64" height="40" rx="5" fill="#e9dfd0"/><rect x="40" y="6" width="7" height="18" rx="3.5" fill="#7dcbdb"/><circle cx="54" cy="12" r="5" fill="#d3d92b"/><rect x="38" y="27" width="20" height="7" rx="3.5" fill="#00995d"/><rect x="6" y="18" width="24" height="4" fill="#00433f"/><rect x="6" y="24" width="16" height="4" fill="#00995d"/>',
@@ -267,6 +268,21 @@
       });
     }
     if (c.tipo === 'escolha' && c.visual === 'layout') return campoLayout(c, caixa, id);
+    if (c.tipo === 'multipla') {
+      caixa.classList.add('largo');
+      var grupoM = el('div', { 'class': 'temas multipla com-descricao', role: 'group', 'aria-labelledby': id + '-r' });
+      var padrao = c.padrao || c.opcoes;
+      c.opcoes.forEach(function (op) {
+        grupoM.appendChild(el('label', {}, [
+          el('input', { type: 'checkbox', name: c.id, value: op, checked: padrao.indexOf(op) >= 0 }),
+          el('span', {}, [el('b', { texto: op }), c.descricoes && c.descricoes[op] ? el('small', { texto: c.descricoes[op] }) : null])
+        ]));
+      });
+      caixa.appendChild(el('span', { id: id + '-r', 'class': 'rot' }, [c.rotulo]));
+      caixa.appendChild(grupoM);
+      if (c.ajuda) caixa.appendChild(el('span', { 'class': 'ajuda', texto: c.ajuda }));
+      return caixa;
+    }
     if (c.tipo === 'escolha') {
       var grupo = el('div', { 'class': 'temas', role: 'radiogroup', 'aria-labelledby': id + '-r' });
       if (c.amostras) grupo.classList.add('paletas');
@@ -297,12 +313,26 @@
     var cont = contador(c, entrada);
     if (cont) rotulo.appendChild(cont);
     caixa.appendChild(rotulo);
+    var barraFmt = null;
     if (c.formatacao && window.UnimedFormatacao) {
       caixa.classList.add('com-formatacao');
-      caixa.appendChild(window.UnimedFormatacao.barra(entrada, realcesResolvidos(), c.formatacao === true ? 'completo' : c.formatacao));
+      barraFmt = window.UnimedFormatacao.barra(entrada, realcesResolvidos(), c.formatacao === true ? 'completo' : c.formatacao, { lista: c.formatacao === true, titulos: !!c.titulos });
+      caixa.appendChild(barraFmt);
     }
     if (c.blocos) caixa.appendChild(barraBlocos(entrada));
     caixa.appendChild(entrada);
+    // Editor visual: o texto aparece formatado e os códigos ficam escondidos.
+    if (barraFmt && window.UnimedEditor) {
+      var ev = window.UnimedEditor.criar(entrada, { realces: realcesResolvidos(), box: c.formatacao === true && entrada.tagName === 'TEXTAREA', titulos: !!c.titulos, boxPadrao: 'verde' });
+      var bCod = el('button', { type: 'button', 'class': 'fmt-btn fmt-codigo', 'aria-pressed': 'false', title: 'Mostrar o texto com as marcas (para quem prefere digitar os códigos)' }, ['Ver códigos']);
+      bCod.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      bCod.addEventListener('click', function () {
+        var ver = bCod.getAttribute('aria-pressed') !== 'true';
+        bCod.setAttribute('aria-pressed', String(ver)); bCod.textContent = ver ? 'Ver formatado' : 'Ver códigos';
+        ev.verCodigo(ver);
+      });
+      barraFmt.appendChild(bCod);
+    }
     if (c.id === 'titulo' && (estado.formato.secoes || []).some(function (s) { return s.id === 'keyart'; })) caixa.appendChild(botaoDestacar(entrada));
     if (c.ajuda) caixa.appendChild(el('span', { 'class': 'ajuda', texto: c.ajuda }));
     return caixa;
@@ -752,8 +782,20 @@
         if (t && !t.value) { t.value = r.titulo || nomeArq; t.dispatchEvent(new Event('input', { bubbles: true })); }
         var st = $('f-subtitulo');
         if (st && !st.value && r.subtitulo) { st.value = r.subtitulo; st.dispatchEvent(new Event('input', { bubbles: true })); }
+        // Cabeçalho que veio no documento: preenche os campos (continuam editáveis).
+        var cab = 0;
+        Object.keys(r.ficha || {}).forEach(function (k) {
+          var v = r.ficha[k], radio = document.querySelector('input[name="' + k + '"]');
+          if (radio && radio.type === 'radio') {
+            var op = Array.prototype.filter.call(document.querySelectorAll('input[name="' + k + '"]'), function (x) { return x.value.toLowerCase() === String(v).toLowerCase(); })[0];
+            if (op) { op.checked = true; op.dispatchEvent(new Event('change', { bubbles: true })); cab++; }
+            return;
+          }
+          var cp = $('f-' + k);
+          if (cp) { cp.value = v; cp.dispatchEvent(new Event('input', { bubbles: true })); cab++; }
+        });
         var onde = (estado.formato.campos.filter(function (x) { return x.id === (c.preenche || 'texto'); })[0] || {}).rotulo || 'Conteúdo';
-        status.textContent = 'Pronto: o texto de ' + f.name + ' entrou em "' + onde + '", sem mudanças' + (fotos ? ', com ' + fotos + (fotos === 1 ? ' imagem' : ' imagens') + ' no lugar' : '') + '. Confira os títulos.';
+        status.textContent = 'Pronto: o texto de ' + f.name + ' entrou em "' + onde + '", sem mudanças' + (fotos ? ', com ' + fotos + (fotos === 1 ? ' imagem' : ' imagens') + ' no lugar' : '') + (cab ? '. O cabeçalho do documento foi para "Cabeçalho do documento", onde dá para editar' : '') + '. Confira os títulos.';
       } catch (e) { status.textContent = 'Não consegui ler o arquivo (' + e.message + '). Cole o texto no campo.'; }
     });
     caixa.appendChild(el('label', { 'for': id }, [el('span', {}, [c.rotulo + ' ', el('span', { 'class': 'opc', texto: '(opcional)' })])]));
@@ -976,6 +1018,7 @@
       if (c.tipo === 'noticias') { dados[c.id] = estado.noticias.map(function (n) { return Object.assign({}, n); }); return; }
       if (c.tipo === 'arquivo') return;
       if (c.tipo === 'imagens-documento') { dados[c.id] = estado.docImagens.slice(); return; }
+      if (c.tipo === 'multipla') { dados[c.id] = Array.prototype.map.call(f.querySelectorAll('input[name="' + c.id + '"]:checked'), function (x) { return x.value; }); return; }
       if (c.tipo === 'escolha') {
         var marcado = f.querySelector('input[name="' + c.id + '"]:checked');
         dados[c.id] = marcado ? marcado.value : '';
@@ -1006,6 +1049,7 @@
       if (c.tipo === 'noticias') { estado.noticias = (v || []).map(function (n) { var x = Object.assign({}, n); if (x.imagem && !existe(x.imagem)) x.imagem = ''; return x; }); if (!estado.noticias.length) estado.noticias.push({ titulo: '', texto: '', linkTexto: '', link: '', imagem: '' }); if (estado.redesenharNoticias) estado.redesenharNoticias(); return; }
       if (c.tipo === 'arquivo') return;
       if (c.opcoesDe === 'paletas') { reconstruirCores(v); return; }
+      if (c.tipo === 'multipla') { Array.prototype.forEach.call(f.querySelectorAll('input[name="' + c.id + '"]'), function (x) { x.checked = (v || []).indexOf(x.value) >= 0; }); return; }
       if (c.tipo === 'escolha') { var r = f.querySelector('input[name="' + c.id + '"][value="' + v + '"]'); if (r) r.checked = true; if (c.id === 'campanha') reconstruirCores(); if (c.id === 'publico' && estado.sincronizarPublico) { estado.sincronizarPublico(); aplicarCondicoes(); } return; }
       var e = f.elements[c.id];
       if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: false })); }
@@ -1337,7 +1381,7 @@
         return b;
       });
       lista.appendChild(el('li', {}, [
-        el('div', {}, [el('b', { texto: p.nome }), el('span', { texto: p.altura ? p.largura + ' × ' + p.altura + ' px' : 'HTML responsivo, ' + p.largura + ' px' })]),
+        el('div', {}, [el('b', { texto: p.nome }), el('span', { texto: p.impresso ? (p.id === 'a3' ? '297 × 420 mm' : '148 × 210 mm') + ' · 300 dpi' : p.altura ? p.largura + ' × ' + p.altura + ' px' : 'HTML responsivo, ' + p.largura + ' px' })]),
         el('div', { 'class': 'kit-botoes' }, botoes)
       ]));
     });
@@ -1448,6 +1492,24 @@
 
   function lerSessaoPainel() {
     try { var s = JSON.parse(localStorage.getItem('unimed-sessao-painel-v1') || 'null'); return s && s.token && (!s.expira || s.expira > Date.now()) ? s : {}; } catch (e) { return {}; }
+  }
+
+  /* ---------- Página de Campanhas (index.html?pagina=campanhas) ----------
+     Abre direto no kit: insumos da campanha, cores, estilo da Key Art e as peças do
+     desdobramento escolhidas (KV + e-mail, redes, carrossel, A3/A5, banner e wallpaper). */
+  var PAGINA_CAMPANHAS = /[?&]pagina=campanhas\b/.test(location.search);
+  async function abrirPaginaCampanhas() {
+    document.body.classList.add('pagina-campanhas');
+    document.title = 'Campanhas · Estúdio de Peças Unimed Uberlândia';
+    var kit = estado.indice.formatos.filter(function (f) { return f.id === 'campanha-kit'; })[0];
+    if (!kit) return;
+    if (!M.limpar($('f-solicitante').value) || !$('f-area').value) {
+      // Primeiro quem está pedindo; o kit abre logo depois.
+      var obs = new MutationObserver(function () { if (!$('busca').hidden) { obs.disconnect(); escolher(kit); } });
+      obs.observe($('busca'), { attributes: true, attributeFilter: ['hidden'] });
+      return;
+    }
+    await escolher(kit);
   }
 
   /* ---------- Campanhas do ano: atalho para o kit já com a campanha escolhida ---------- */
@@ -1633,11 +1695,15 @@
     var aviso = $('copiado');
     var E = window.UnimedExportar;
     var pecas = modelo().pecasHtml(estado.ultimoPlano, estado.ultimoDados, estado.marca, { codigo: estado.ultimoCodigo, baseUrl: baseLocal() });
-    var nomeArq = function (p, ext) { return estado.ultimoCodigo + '-' + p.id + (p.altura ? '-' + p.largura + 'x' + p.altura : '') + (p.altura && fatorAltaDef() > 1 ? '@2x' : '') + '.' + ext; };
+    var nomeArq = function (p, ext) { return estado.ultimoCodigo + '-' + p.id + (p.impresso ? '' : (p.altura ? '-' + p.largura + 'x' + p.altura : '') + (p.altura && fatorAltaDef() > 1 ? '@2x' : '')) + '.' + ext; };
     var fe = formatoEfetivo(estado.ultimoDados) || {};
     // Impressos (flyer frente e verso): mesma resolução, sangria e marcas de corte da peça única.
     var impresso = fe.dpi ? { escala: (fe.escalaImagem || 2) * fatorAltaDef(), escalaPdf: fe.escalaPdf || null, sangria: fe.sangria || 0, dpi: fe.dpi } : {};
-    var info = function (p, extra) { return Object.assign({ codigo: estado.ultimoCodigo, fonte: estado.marca.tipografia.familiaExportacao, largura: p.tipo === 'email' ? 680 : p.largura, escala: p.tipo === 'email' ? 2 : fatorAltaDef() }, impresso, extra || {}); };
+    var info = function (p, extra) {
+      // Cartaz A3 e flyer A5 do kit: desenhados a 150 dpi; PDF e imagem saem a 300 dpi, no tamanho do papel.
+      var imp = p.impresso ? { dpi: 150, escalaPdf: 2 * fatorAltaDef() } : {};
+      return Object.assign({ codigo: estado.ultimoCodigo, fonte: estado.marca.tipografia.familiaExportacao, largura: p.tipo === 'email' ? 680 : p.largura, escala: p.tipo === 'email' ? 2 : (p.escala || 1) * fatorAltaDef() }, impresso, imp, extra || {});
+    };
     botoes.forEach(function (b) { b.disabled = true; });
     try {
       if (tipo === 'kit') {
@@ -1646,7 +1712,8 @@
         for (var i = 0; i < pecas.length; i++) {
           var p = pecas[i];
           aviso.textContent = 'Preparando o kit: ' + p.nome + ' (' + (i + 1) + ' de ' + pecas.length + ')…';
-          zip.file(nomeArq(p, 'png'), await E.png(p.html, nomeArq(p, 'png'), info(p, { blob: true })));
+          if (p.tipo === 'wallpaper') zip.file(nomeArq(p, 'jpg'), await E.jpg(p.html, nomeArq(p, 'jpg'), info(p, { blob: true })));
+          else zip.file(nomeArq(p, 'png'), await E.png(p.html, nomeArq(p, 'png'), info(p, { blob: true })));
           if (p.tipo === 'email') zip.file(nomeArq(p, 'html'), p.html);
         }
         aviso.textContent = 'Compactando…';
@@ -1832,6 +1899,7 @@
     if (!(await abrirPedidoDoLink())) {
       if (M.limpar($('f-solicitante').value) && $('f-area').value) { $('busca').hidden = false; mostrarQuem(true); mostrarMinhas(); }
       else mostrarQuem(false);
+      if (PAGINA_CAMPANHAS) abrirPaginaCampanhas();
     }
   }
   // Estúdio do Design: só abre com o login do Marketing (mesmo acesso da área restrita).
