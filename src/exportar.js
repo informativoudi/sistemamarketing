@@ -81,7 +81,26 @@
     return raiz.html2canvas(alvo || m.cartao, {
       scale: escala || 2, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: m.largura,
       // Garante todos os pesos da Unimed Sans carregados na cópia antes de desenhar.
-      onclone: function (doc) { return carregarPesos(doc); }
+      onclone: function (doc) { svgsComoImagem(doc); return carregarPesos(doc); }
+    });
+  }
+  /* O html2canvas não desenha SVG embutido com degradê, recorte ou sem xmlns (símbolo 3D, retículas,
+     hachuras, mosaico): cada SVG vira uma imagem do mesmo tamanho, no mesmo lugar, antes da foto. */
+  function svgsComoImagem(doc) {
+    Array.prototype.slice.call(doc.querySelectorAll('svg')).forEach(function (svg) {
+      if (svg.parentNode && svg.parentNode.closest && svg.parentNode.closest('svg')) return;
+      var r = svg.getBoundingClientRect();
+      var w = parseFloat(svg.getAttribute('width')) || r.width, h = parseFloat(svg.getAttribute('height')) || r.height;
+      if (!w || !h) return;
+      var copia = svg.cloneNode(true);
+      copia.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      copia.setAttribute('width', w); copia.setAttribute('height', h);
+      copia.removeAttribute('style');
+      var img = doc.createElement('img');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copia));
+      img.setAttribute('style', (svg.getAttribute('style') || '') + ';width:' + w + 'px;height:' + h + 'px;');
+      if (!/position\s*:/.test(svg.getAttribute('style') || '')) img.style.display = getComputedStyle(svg).display === 'block' ? 'block' : 'inline-block';
+      svg.parentNode.replaceChild(img, svg);
     });
   }
 

@@ -119,10 +119,11 @@
   /* Símbolo Unimed em 3D (Key Art B): camadas deslocadas no petróleo + face com degradê. */
   var PINHEIRO = 'M854.1,230h38c2.2,0,3.4-.7,4.6-2.2l24.7-33.5c.5-.7,1-1.5,1-2.4s-1.2-1.9-3.3-1.9h-14.2c-2.2,0-3.4-1-3.4-2.4s.5-1.7,1-2.4l22.6-30.4c.5-.7,1-1.5,1-2.4,0-1.4-1.2-2.4-3.4-2.4h-16.8c-2.2,0-3.4-.9-3.4-2.2s.5-1.9,1-2.6l22-29.2c1.2-1.5,2.9-2.1,4.5-2.1s3.3.5,4.5,2.1l22,29.2c.5.7,1,1.7,1,2.6,0,1.4-1.2,2.2-3.4,2.2h-16.8c-2.2,0-3.4,1-3.4,2.4s.5,1.7,1,2.4l22.6,30.4c.5.7,1,1.5,1,2.4,0,1.4-1.2,2.4-3.4,2.4h-14.2c-2.1,0-3.3.7-3.3,1.9s.5,1.7,1,2.4l24.7,33.5c1.2,1.5,2.6,2.2,4.6,2.2h38c2.7,0,4.3-1,4.3-2.7s-.5-2.1-1-2.7l-22.3-30.2c-.5-.7-1-1.5-1-2.4s1.2-1.9,3.3-1.9h26.7c2.7,0,4.1-1,4.1-2.7s-.5-2.1-1-2.7l-54.7-72.4c-1-1.4-2.1-2.1-4.5-2.1h-61.4c-1.5,0-3.3.3-4.5,2.1l-53,72.4c-.7,1-1,1.9-1,2.7,0,1.7,1.4,2.7,4.1,2.7h26.7c2.1,0,3.3.7,3.3,1.9s-.5,1.7-1,2.4l-22.3,30.2c-.5.7-1,1.7-1,2.7,0,1.7,1.5,2.7,4.3,2.7h0Z';
   function pinheiro3d(x, y, w, P, id) {
-    var h = Math.round(w * 127 / 188);
+    // A caixa já inclui a profundidade (camadas e sombra), sem depender de overflow visível.
+    var h = Math.round(w * 147 / 188), wc = Math.round(w * 206 / 188);
     var camadas = '';
     for (var i = 10; i >= 1; i--) camadas += '<path d="' + PINHEIRO + '" fill="' + P.petroleo + '" transform="translate(' + (i * 0.75).toFixed(2) + ' ' + (i * 1).toFixed(2) + ')"/>';
-    return '<svg data-x="img" width="' + w + '" height="' + h + '" viewBox="835 106 188 127" style="position:absolute;left:' + x + 'px;top:' + y + 'px;overflow:visible;">' +
+    return '<svg data-x="img" width="' + wc + '" height="' + h + '" viewBox="835 106 206 147" style="position:absolute;left:' + x + 'px;top:' + y + 'px;">' +
       '<defs><linearGradient id="pg' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#54c393"/><stop offset=".45" stop-color="' + P.institucional + '"/><stop offset="1" stop-color="' + P.verdeEscuro + '"/></linearGradient>' +
       '<linearGradient id="ph' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + PINHEIRO + '" fill="' + P.petroleo + '" fill-opacity=".18" transform="translate(14 18)"/>' + camadas +
@@ -434,8 +435,9 @@
       h.push('<img ' + IM + ' src="' + esc(it.src || url(base, it.arquivo)) + '" alt="' + esc(it.descricao) + '" style="position:absolute;left:' + f.x + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + f.h + 'px;object-fit:cover;border-radius:' + raioCss + ';">');
       if (g.cheia) {
         var dir = g.tipo === 'largo' ? 'to right' : 'to top';
-        h.push('<div ' + CX + ' style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;background:linear-gradient(' + dir + ',' + rgba(P.petroleo, 0.94) + ' 0%,' + rgba(P.petroleo, 0.78) + ' 38%,' + rgba(P.petroleo, 0.18) + ' 72%,' + rgba(P.petroleo, 0) + ' 100%);"></div>');
-        h.push('<div ' + CX + ' style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + Math.round(H * 0.22) + 'px;background:linear-gradient(to bottom,' + rgba(P.petroleo, 0.55) + ',' + rgba(P.petroleo, 0) + ');"></div>');
+        var veu = cp.veu || P.petroleo; // cor de fundo escolhida entra no degradê sobre a foto
+        h.push('<div ' + CX + ' style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;background:linear-gradient(' + dir + ',' + rgba(veu, 0.94) + ' 0%,' + rgba(veu, 0.78) + ' 38%,' + rgba(veu, 0.18) + ' 72%,' + rgba(veu, 0) + ' 100%);"></div>');
+        h.push('<div ' + CX + ' style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + Math.round(H * 0.22) + 'px;background:linear-gradient(to bottom,' + rgba(veu, 0.55) + ',' + rgba(veu, 0) + ');"></div>');
       }
       if (f.fig && cp.prova) {
         var rm = Math.max(12, s(0.026)), corReg = cp.escuro ? P.citrico : P.petroleo;
@@ -476,6 +478,7 @@
     var botaoPx = Math.max(12, g.tipo === 'largo' ? s(g.compacto ? 0.055 : 0.036) : s(0.03));
     var gap = g.tipo === 'largo' ? s(0.03) : s(0.026);
     var corChapeu = cp.escuro ? P.citrico : P.institucional;
+    if (cp.veu && Math.abs(luz(corChapeu) - luz(cp.fundo)) < 0.3) corChapeu = cp.texto; // cor de fundo escolhida: chapéu legível
     var corApoio = cp.escuro ? 'rgba(255,255,255,.88)' : P.petroleo;
     var filete = cp.estilo === 'pilulas' ? '<div ' + CX + ' style="height:2px;background:' + rgba(P.petroleo, 0.8) + ';margin:' + Math.round(gap * 0.6) + 'px 0;"></div>' : '';
     var itx = [];

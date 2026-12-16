@@ -156,7 +156,10 @@
     // Cor de fundo e do texto escolhidas (paleta completa): o contraste é conferido.
     var cf = corEscolhida(dados && dados.corFundo), ctx = corEscolhida(dados && dados.corTexto);
     if (cf) {
-      cp.fundo = cf.fundo; cp.escuro = luz(cf.fundo) < 0.5;
+      // O texto segue a amostra da paleta (laranja e verdes fortes pedem texto branco).
+      cp.fundo = cf.fundo; cp.escuro = cf.texto === '#ffffff'; cp.veu = cf.fundo;
+      // Papel claro cobriria a cor escolhida: fica só o grão leve.
+      if (cp.textura === 'papel-claro') cp.textura = 'papel';
       cp.texto = cp.escuro ? '#ffffff' : (cp.P.petroleo || '#00433f');
       cp.legenda = cp.escuro ? 'rgba(255,255,255,.72)' : (cp.P.petroleo || '#00433f');
       if (Math.abs(luz(cp.destaque) - luz(cp.fundo)) < 0.3) cp.destaque = cp.escuro ? (cp.P.citrico || '#d3d92b') : (cp.P.institucional || '#00995d');
@@ -274,10 +277,11 @@
     var r27 = marca.recursos2027 || {};
     var fundo = plano.corFundo ? plano.corFundo.fundo : plano.tema.fundoInterno ? (c[plano.tema.fundoInterno] || plano.tema.fundoInterno) : c.apoioAreia;
     // Cores do texto: escolhidas, ou as que leem bem sobre o fundo.
-    var escuroF = luz(fundo) < 0.5;
+    var escuroF = plano.corFundo ? plano.corFundo.texto === '#ffffff' : luz(fundo) < 0.5;
     var corTit = plano.corTexto ? (plano.corTexto.id === 'branco' ? '#ffffff' : plano.corTexto.fundo) : escuroF ? '#ffffff' : c.verdeEscuro;
     var corSub = plano.corTexto ? corTit : escuroF ? 'rgba(255,255,255,.9)' : c.texto;
     var corChap = escuroF ? c.citrico : c.institucional;
+    if (plano.corFundo && Math.abs(luz(corChap) - luz(fundo)) < 0.3) corChap = corTit; // chapéu legível sobre a cor escolhida
     var minimal = plano.nivel === 'Minimalista';
     var TX = 'data-x="texto"', CX = 'data-x="caixa"', IM = 'data-x="img"';
     var raioBox = function (r) { return r + 'px ' + r + 'px 0 ' + r + 'px'; };
@@ -353,7 +357,7 @@
         (plano.servico.apoio ? '<p ' + TX + ' style="margin:' + Math.round(sn * 0.25) + 'px 0 0;font-family:\'Unimed Slab\',Georgia,serif;font-size:' + sa + 'px;font-weight:700;line-height:1.15;color:' + c.institucional + ';">' + esc(plano.servico.apoio) + '</p>' : '') + '</div>');
     }
 
-    html.push('<div data-ajuste style="position:absolute;left:' + t.x + 'px;top:' + topoTexto + 'px;width:' + t.w + 'px;height:' + altTexto + 'px;display:flex;flex-direction:column;justify-content:' + (g.tipo === 'largo' ? 'center' : 'flex-start') + ';">' + itens.join('') + '</div>');
+    html.push('<div data-ajuste style="position:absolute;left:' + t.x + 'px;top:' + topoTexto + 'px;width:' + t.w + 'px;height:' + altTexto + 'px;display:flex;flex-direction:column;justify-content:' + (g.tipo === 'largo' || (g.tipo === 'alto' && !g.foto) ? 'center' : 'flex-start') + ';">' + itens.join('') + '</div>');
 
     // ANS nas peças externas (canto inferior direito, dentro da margem).
     if (plano.publico.ans && marca.ans) {
