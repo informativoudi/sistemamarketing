@@ -24,12 +24,12 @@
   function puro(t) {
     return String(t == null ? '' : t)
       .replace(/^>>(\([a-z0-9-]+\))?\s*/gm, '')
-      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
   }
   function rico(t) {
     return esc(String(t || '').replace(/^>>(\([a-z0-9-]+\))?\s*/gm, ''))
-      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:700;">$1</strong>')
       .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
   }
@@ -73,7 +73,17 @@
     var aprovada = ap && (marca.imagensAprovadas || []).filter(function (a) { return a.id === ap.id; })[0];
     var todas = [];
     var pecas = [];
+    var dBase = d;
+    // Variação por peça (Ajustes finos → "Só esta peça"): textos, estilo, nível, cores e margem próprios.
+    var camposDe = function (id) {
+      var pp = ((dados.ajustes || {}).porPeca || {})[id] || {};
+      var c = pp.campos || {};
+      return Object.keys(c).some(function (k) { return c[k] !== '' && c[k] != null; }) ? c : null;
+    };
     pecasDa(formato, linha, dados).forEach(function (p) {
+      var proprio = camposDe(p.id);
+      var d = proprio ? Object.assign({}, dBase, proprio) : dBase;
+      if (proprio) porque.push(p.nome + ': variação própria (' + Object.keys(proprio).join(', ') + ').');
       if (p.tipo === 'carrossel') {
         // Carrossel: o mesmo desenho em 3 cards (título → frase de apoio → chamada). Card sem conteúdo não entra.
         var cards = [{ n: 1, d: d }];
@@ -108,8 +118,10 @@
         return;
       }
       var f = formatoDaPeca(formato, p);
+      if (proprio && proprio.margemEscala) { var km = { '80%': 0.8, '50%': 0.5 }[proprio.margemEscala] || 1; f = Object.assign({}, f, { margem: Math.round((p.margem || f.margem) * km) }); }
       var sub = PF().decidir(f, marca, tendencias, d);
       item.formato = f; item.plano = sub;
+      if (proprio) item.dados = Object.assign({ imagens: d.imagens }, proprio);
       if (sub.imagens) sub.imagens.itens.forEach(function (it) { it._forma = PF().formaImagem(sub, it, marca); todas.push(it); });
       pecas.push(item);
     });
@@ -149,7 +161,7 @@
     var logo = plano.publico.logo;
     var logoSrc = cp.escuro ? (logo.escuro || logo.claro) : logo.claro;
     var logoW = Math.min(logo.larguraEmail || 160, 220);
-    var titulo = esc(puro(limpar(dados.titulo)));
+    var titulo = raiz.UnimedMotor.inline(limpar(dados.titulo), {});
     var chapeu = esc(limpar(dados.cabecalho) || cp.nome);
     var P = cp.P || {};
     var corChapeu = cp.escuro ? (P.citrico || c.citrico) : (P.institucional || c.institucional);

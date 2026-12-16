@@ -24,6 +24,20 @@ O banco D1 `unimed-pecas` (com a tabela `pedidos`) e o KV `unimed-imagens` já e
 "registro": { "modo": "cloudflare", "api": "https://unimed-pecas.SUA-CONTA.workers.dev" }
 ```
 
+## Atualização de dezembro/2026 · telas por pessoa e sem aprovação
+
+A plataforma passou a ser só do time de Design. Para valer, atualize o Worker uma vez:
+
+1. Em dash.cloudflare.com, abra o Worker **unimed-pecas** → **Editar código**.
+2. Apague tudo, cole o conteúdo novo de `worker/unimed-pecas.js` e clique em **Implantar**.
+3. Pronto: o banco ganha sozinho a coluna das telas na primeira chamada.
+
+O que muda:
+- **Telas por pessoa:** na página **Acessos**, os administradores (Joander e Camila Silva) marcam o que cada pessoa abre (Painel, Núcleo da Marca, Radar). Criar peças é de todos.
+- **Sem aprovação:** toda peça gerada por alguém logado entra aprovada e os arquivos saem na hora.
+
+Sem atualizar o Worker, o site continua funcionando: quem não é administrador vê só a criação de peças.
+
 ## Segurança
 
 - **Registrar e enviar fotos** é aberto: qualquer pessoa que gera uma peça precisa conseguir. O Worker aceita só pedidos com código válido e imagens de até 5 MB.

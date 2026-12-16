@@ -716,3 +716,37 @@ details.filial .pilulas { margin-top: 8px; }
 .temas.multipla input:checked + span::before { border-color: var(--citrico); background: var(--citrico) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23004e4c' stroke-width='2.4'/%3E%3C/svg%3E") center/12px no-repeat; }
 /* Página de Campanhas */
 .pagina-campanhas #campanhas-ano, .pagina-campanhas .busca .lede { display: none !important; }
+
+/* Acessos: telas liberadas por pessoa */
+.telas-acesso { border: 1.5px solid var(--borda); border-radius: 12px; padding: 12px 16px 14px; margin: 4px 0 0; display: grid; gap: 8px; }
+.telas-acesso legend { font-weight: 800; color: var(--petroleo); padding: 0 6px; }
+.telas-acesso .ajuda { margin: 0 0 2px; }
+
+/* Logos para baixar */
+.logos-baixar { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+.logo-baixar { margin: 0; border: 1.5px solid var(--borda); border-radius: 14px 14px 0 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.logo-baixar-previa { height: 120px; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.logo-baixar-previa.claro { background: #f4f1ec; }
+.logo-baixar-previa.escuro { background: var(--petroleo); }
+.logo-baixar-previa img { max-width: 100%; max-height: 80px; object-fit: contain; }
+.logo-baixar figcaption { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.logo-baixar figcaption span { color: var(--suave); line-height: 1.4; }
+.logo-baixar-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.logos-inicio { margin: 28px 0 0; }
+.logos-inicio > summary { cursor: pointer; font-weight: 800; color: var(--petroleo); font-size: 18px; }
+
+/* Menus de cor da barra de formatação (realce, cor do texto, cor do box) */
+.fmt-menu { position: relative; display: inline-flex; }
+.fmt-menu .fmt-abre { display: inline-flex; align-items: center; gap: 6px; }
+.fmt-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, 34px); gap: 6px; padding: 10px; background: #fff; border: 1.5px solid var(--borda-forte); border-radius: 12px 12px 12px 0; box-shadow: 0 10px 28px rgba(0,67,63,.16); }
+.fmt-pop[hidden] { display: none; }
+.fmt-amostra { width: 34px; height: 30px; border-radius: 8px; border: 1px solid rgba(0,67,63,.18); font-weight: 800; font-size: 12px; padding: 0; }
+.fmt-amostra:hover, .fmt-amostra:focus-visible { outline: 2px solid var(--petroleo); outline-offset: 1px; }
+.fmt-ico-realce { width: 14px; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #b1d34b, #ffe596); display: inline-block; }
+.fmt-ico-cor { font-weight: 900; color: #f47920; text-decoration: underline 3px #f47920; text-underline-offset: 2px; }
+
+/* Kit: variação só de uma peça */
+.variacao-peca { grid-column: 1 / -1; border: 1.5px dashed var(--institucional); border-radius: 12px; padding: 12px 16px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.variacao-peca legend { font-weight: 800; color: var(--petroleo); padding: 0 6px; }
+.variacao-peca > .ajuda { grid-column: 1 / -1; margin: 0; }
+.variacao-peca textarea { grid-column: auto; }

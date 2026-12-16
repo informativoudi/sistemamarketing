@@ -201,6 +201,23 @@
       "ajuda": "Envie do seu computador. Cada imagem entra no texto como [[imagem 1]], [[imagem 2]]… onde estiver o cursor; você pode mover essa linha para onde quiser. Sai na largura do texto, com os cantos da marca, no PDF e no Word."
     },
     {
+      "id": "cabecalhoRepetir",
+      "rotulo": "Cabeçalho nas páginas",
+      "tipo": "escolha",
+      "opcoes": [
+        "Em todas as páginas",
+        "Só na primeira página"
+      ],
+      "descricoes": {
+        "Em todas as páginas": "A tabela do cabeçalho se repete no topo de cada página (padrão dos documentos internos)",
+        "Só na primeira página": "A tabela aparece só na primeira página de conteúdo; nas outras fica só a faixa da marca"
+      },
+      "se": {
+        "campo": "estilo",
+        "valor": "Documento interno"
+      }
+    },
+    {
       "id": "nominacao",
       "rotulo": "Nominação do documento",
       "tipo": "texto",
@@ -227,7 +244,8 @@
         "Público",
         "Confidencial"
       ],
-      "obrigatorio": true
+      "obrigatorio": true,
+      "ajuda": "Aparece no cabeçalho de todas as páginas e no rodapé."
     },
     {
       "id": "versao",
@@ -275,6 +293,22 @@
       ]
     },
     {
+      "id": "ficha",
+      "nome": "Cabeçalho do documento",
+      "fixa": true,
+      "campos": [
+        "cabecalhoRepetir",
+        "nominacao",
+        "donoProcesso",
+        "classificacao",
+        "versao",
+        "dataAprovacao",
+        "dataRevisao"
+      ],
+      "aberta": true,
+      "vazio": "Preenchido com o título e a sua área"
+    },
+    {
       "id": "essencial",
       "nome": "Conteúdo",
       "fixa": true,
@@ -294,19 +328,6 @@
         "espacos"
       ],
       "vazio": "Automático"
-    },
-    {
-      "id": "ficha",
-      "nome": "Cabeçalho do documento",
-      "fixa": true,
-      "campos": [
-        "nominacao",
-        "donoProcesso",
-        "classificacao",
-        "versao",
-        "dataAprovacao",
-        "dataRevisao"
-      ]
     }
   ],
   "formatacao": {

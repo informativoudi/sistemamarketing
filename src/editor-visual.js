@@ -19,7 +19,7 @@
   var RE_IMG = /^\[\[\s*imagem\s+(\d+)\s*\]\]$/i;
 
   /* ---------- marcas → HTML ---------- */
-  var RE_INLINE = /(\*\*(?=\S)([\s\S]+?)\*\*)|(==\(([a-z0-9-]+)\)([\s\S]+?)==)|(==(?!\()([\s\S]+?)==)|((?:^|(?=[^*\w]))\*(?=[^\s*])([^*\n]+?)\*(?!\*))|(\[\[\s*imagem\s+(\d+)\s*\]\])/;
+  var RE_INLINE = /(\*\*(?=\S)([\s\S]+?)\*\*)|(==\(([a-z0-9-]+)\)([\s\S]+?)==)|(==(?!\()([\s\S]+?)==)|((?:^|(?=[^*\w]))\*(?=[^\s*])([^*\n]+?)\*(?!\*))|(\[\[\s*imagem\s+(\d+)\s*\]\])|(\^\^\(([a-z0-9-]+)\)([\s\S]+?)\^\^)/;
   function inline(t, op) {
     var out = '';
     while (t) {
@@ -34,13 +34,21 @@
       else if (m[6]) out += marca('', inline(m[7], op), op);
       else if (m[8]) out += '<i>' + inline(m[9], op) + '</i>';
       else if (m[10]) out += '<span class="ev-img" contenteditable="false" data-img="' + m[11] + '">Imagem ' + m[11] + '</span>';
+      else if (m[12]) { var ct = corTexto(m[13]); out += '<span data-cor-texto="' + esc(m[13]) + '" style="color:' + ct + '">' + inline(m[14], op) + '</span>'; }
       t = t.slice(ini + txt.length);
     }
     return out;
   }
+  function paleta() { return (raiz.UnimedMotor && raiz.UnimedMotor.PALETA) || []; }
   function corDe(op, id) {
-    var r = (op.realces || []).filter(function (x) { return x.id === id; })[0] || (op.realces || [])[0];
+    var l = (op.realces && op.realces.length ? op.realces : []).concat(paleta());
+    var r = l.filter(function (x) { return x.id === id; })[0] || l[0];
     return r || { fundo: '#cde3bb', texto: '#00401a' };
+  }
+  function corTexto(id) {
+    var c = paleta().filter(function (x) { return x.id === id; })[0];
+    if (!c) return /^#[0-9a-f]{6}$/i.test(id) ? id : 'inherit';
+    return c.id === 'branco' ? '#9aa5a3' : c.fundo; // branco aparece cinza-claro no editor, para dar para ler
   }
   function marca(id, html, op) {
     var r = corDe(op, id);
@@ -106,6 +114,7 @@
             if (tag === 'B' || tag === 'STRONG' || st.fontWeight === 'bold' || Number(st.fontWeight) >= 600) ab = fe = '**';
             else if (tag === 'I' || tag === 'EM' || st.fontStyle === 'italic') ab = fe = '*';
             else if (tag === 'MARK') { var c = f.getAttribute('data-cor'); ab = c ? '==(' + c + ')' : '=='; fe = '=='; }
+            else if (f.getAttribute && f.getAttribute('data-cor-texto')) { ab = '^^(' + f.getAttribute('data-cor-texto') + ')'; fe = '^^'; }
             var sub = trecho(f), base = s.length;
             var esq = sub.s.match(/^\s*/)[0], dir = sub.s.match(/\s*$/)[0];
             var miolo = sub.s.slice(esq.length, sub.s.length - dir.length);

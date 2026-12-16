@@ -88,7 +88,7 @@
     if (ini === fim) { ini = 0; fim = campo.value.length; }
     var trecho = campo.value.slice(ini, fim)
       .replace(/(^|\n)[ \t]*>>(?:\([a-z0-9-]+\))?[ \t]*/gi, '$1')
-      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
     campo.value = campo.value.slice(0, ini) + trecho + campo.value.slice(fim);
     campo.setSelectionRange(ini, ini + trecho.length);
@@ -149,10 +149,37 @@
      modo 'completo': negrito, itálico, realce e box (texto corrido)
      modo 'simples': só negrito e itálico (ex.: subtítulo)
      modo 'realce': só o realce */
+  /* Menu de cores (realce ou cor do texto): um botão que abre as amostras da paleta. */
+  function menuCores(rotulo, titulo, cores, aoEscolher, classe) {
+    var raizMenu = document.createElement('span');
+    raizMenu.className = 'fmt-menu ' + (classe || '');
+    var b = botao(rotulo + ' <span aria-hidden="true">▾</span>', titulo, 'fmt-abre', function () { abrir(pop.hidden); });
+    b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false');
+    var pop = document.createElement('span');
+    pop.className = 'fmt-pop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', titulo);
+    cores.forEach(function (c) {
+      var a = botao('<span>Aa</span>', c.nome, 'fmt-amostra', function () { abrir(false); aoEscolher(c); });
+      a.style.background = c.fundo; a.style.color = c.texto;
+      pop.appendChild(a);
+    });
+    function abrir(sim) {
+      pop.hidden = !sim; b.setAttribute('aria-expanded', String(!!sim));
+      if (sim) setTimeout(function () { document.addEventListener('mousedown', fora, true); document.addEventListener('keydown', esc, true); }, 0);
+      else { document.removeEventListener('mousedown', fora, true); document.removeEventListener('keydown', esc, true); }
+    }
+    function fora(e) { if (!raizMenu.contains(e.target)) abrir(false); }
+    function esc(e) { if (e.key === 'Escape') { abrir(false); b.focus(); } }
+    raizMenu.appendChild(b); raizMenu.appendChild(pop);
+    return raizMenu;
+  }
+
   function barra(campo, realces, modo, extras) {
     extras = extras || {};
+    var M = raiz.UnimedMotor || {};
+    var paleta = (M.PALETA || []).map(function (c) { return { id: c.id, nome: c.nome, fundo: c.fundo, texto: c.texto }; });
+    if (!realces || !realces.length) realces = paleta;
     var completo = modo !== 'realce';
-    var comRealce = modo !== 'simples';
+    var comRealce = true; // realce em todos os campos (título e subtítulo também)
     var comBox = modo === 'completo' && campo.tagName === 'TEXTAREA';
     var padrao = (realces.filter(function (r) { return r.id === 'verde'; })[0] || realces[0] || {}).id;
     var caixa = document.createElement('div');
@@ -166,20 +193,17 @@
       caixa.appendChild(sep);
     }
     if (comRealce) {
-      var rot = document.createElement('span'); rot.className = 'fmt-rot'; rot.textContent = 'Realce';
-      caixa.appendChild(rot);
-      realces.forEach(function (r) {
-        var b = botao('<span>Aa</span>', 'Realce ' + r.nome + (comBox ? ' (parágrafo inteiro selecionado vira box)' : ''), 'fmt-realce', function () {
-          if (comBox && cobreParagrafo(campo)) aplicarBox(campo, r.id, padrao);
-          else envolver(campo, '==(' + r.id + ')', '==', 'destaque');
-        });
-        b.style.background = r.fundo;
-        b.style.color = r.texto;
-        caixa.appendChild(b);
-      });
+      caixa.appendChild(menuCores('<span class="fmt-ico-realce" aria-hidden="true"></span>Realce', 'Realce: fundo colorido no trecho selecionado' + (comBox ? ' (parágrafo inteiro selecionado vira box)' : ''), realces, function (r) {
+        if (comBox && cobreParagrafo(campo)) aplicarBox(campo, r.id, padrao);
+        else envolver(campo, '==(' + r.id + ')', '==', 'destaque');
+      }, 'fmt-menu-realce'));
+      caixa.appendChild(menuCores('<span class="fmt-ico-cor" aria-hidden="true">A</span>Cor', 'Cor do texto selecionado', paleta, function (c) {
+        envolver(campo, '^^(' + c.id + ')', '^^', 'texto colorido');
+      }, 'fmt-menu-cor'));
     }
     if (comBox) {
       caixa.appendChild(botao('<span class="fmt-box-ico" aria-hidden="true"></span>Box', 'Parágrafo em box: põe ou tira o box do parágrafo onde está o cursor', 'fmt-box', function () { aplicarBox(campo, null, padrao); }));
+      caixa.appendChild(menuCores('Cor do box', 'Cor do box do parágrafo onde está o cursor', realces, function (r) { aplicarBox(campo, r.id, padrao, true); }, 'fmt-menu-box'));
     }
     if (extras.lista && campo.tagName === 'TEXTAREA') caixa.appendChild(botao('• Lista', 'Tópicos: põe ou tira o marcador das linhas do parágrafo', 'fmt-lista', function () { alternarLista(campo); }));
     if (extras.titulos && campo.tagName === 'TEXTAREA') caixa.appendChild(botao('Título', 'Título de slide → divisória → texto normal (no parágrafo do cursor)', 'fmt-titulo', function () { alternarTitulo(campo); }));

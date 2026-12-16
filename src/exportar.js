@@ -91,8 +91,20 @@
     info = info || {};
     var m = await montar(html, info.largura);
     try {
-      var tela = await fotografar(m, info.escala || 2);
       var mime = tipo === 'jpg' ? 'image/jpeg' : 'image/png';
+      // Documento com várias páginas (cartilha, apresentação): uma imagem por página, num .zip.
+      var paginas = Array.prototype.slice.call(m.doc.querySelectorAll('[data-x="pagina"]')).filter(function (p) { return p.getBoundingClientRect().height > 0; });
+      if (paginas.length > 1 && !info.blob) {
+        await carregar('pptx'); // JSZip
+        var zip = new raiz.JSZip();
+        for (var i = 0; i < paginas.length; i++) {
+          var tp = await fotografar(m, info.escala || 2, paginas[i]);
+          zip.file(nome + '-pagina-' + String(i + 1).padStart(2, '0') + '.' + tipo, await new Promise(function (ok) { tp.toBlob(ok, mime, 1.0); }));
+        }
+        baixarBlob(await zip.generateAsync({ type: 'blob' }), nome + '-' + tipo + '.zip');
+        return;
+      }
+      var tela = await fotografar(m, info.escala || 2);
       var blob = await new Promise(function (ok) { tela.toBlob(ok, mime, 1.0); }); // JPG com qualidade máxima; PNG é sem perda
       if (info.blob) return blob;
       baixarBlob(blob, nome + '.' + tipo);

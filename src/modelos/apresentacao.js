@@ -33,7 +33,7 @@
   function limpar(v) { return String(v == null ? '' : v).replace(/[ \t]+/g, ' ').trim(); }
   var RE_BOX = /^>>(?:\(([a-z0-9-]+)\))?[ \t]*/i;
   function puro(t) {
-    return String(t || '').replace(RE_BOX, '').replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+    return String(t || '').replace(RE_BOX, '').replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
   }
   /* Cores do realce e do box (as mesmas da barra de formatação); definidas em render(). */
@@ -43,7 +43,8 @@
     return esc(String(t || '').replace(RE_BOX, '')).replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==|==([\s\S]+?)==/gi, function (m, id, a, b) {
       var r = corRealce(id || '');
       return '<span style="background:' + r.fundo + ';color:' + r.texto + ';border-radius:999px;padding:0 .28em;-webkit-box-decoration-break:clone;box-decoration-break:clone;">' + (a || b) + '</span>';
-    }).replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;' + (cor ? 'color:' + cor + ';' : '') + '">$1</strong>')
+    }).replace(/\^\^\(([a-z0-9-]+)\)([\s\S]+?)\^\^/gi, function (m, id, x) { var ct = raiz.UnimedMotor.corDaPaleta(id); return ct ? '<span style="color:' + (ct.id === 'branco' ? '#ffffff' : ct.fundo) + ';">' + x + '</span>' : x; })
+      .replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;' + (cor ? 'color:' + cor + ';' : '') + '">$1</strong>')
       .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
   }
   function dataBR(v) {

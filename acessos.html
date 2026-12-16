@@ -17,7 +17,7 @@
   <section id="portao" class="portao" hidden></section>
   <div id="conteudo-restrito" hidden>
     <section class="busca compacta" style="padding-top:8px">
-      <h1>Acessos <span>do Marketing</span></h1>
+      <h1>Acessos <span>do time de Design</span></h1>
     </section>
     <p id="sem-permissao" class="alerta aviso" hidden>Só administradores mexem nos acessos. Fale com quem cuida do sistema.</p>
 
@@ -29,7 +29,15 @@
           <div class="campo"><label for="a-nome">Nome</label><input id="a-nome" type="text" placeholder="Ex.: Maria Souza" autocomplete="off"></div>
           <div class="campo"><label for="a-usuario">Usuário</label><input id="a-usuario" type="text" placeholder="Ex.: maria" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="ajuda">Sem espaço e sem acento. É o que a pessoa digita para entrar.</span></div>
           <div class="campo"><label for="a-senha">Senha</label><input id="a-senha" type="text" placeholder="Pelo menos 8 caracteres" autocomplete="new-password" spellcheck="false"><span class="ajuda" id="a-senha-ajuda">Passe a senha para a pessoa por um canal seguro.</span></div>
-          <label class="campo-check"><input id="a-admin" type="checkbox"> <span><b>Administrador</b><br><span class="ajuda">Pode incluir e remover acessos.</span></span></label>
+          <label class="campo-check"><input id="a-admin" type="checkbox"> <span><b>Administrador</b><br><span class="ajuda">Vê todas as telas e define o acesso de cada pessoa. Hoje: Joander e Camila Silva.</span></span></label>
+          <fieldset class="telas-acesso" id="a-telas">
+            <legend>Telas liberadas</legend>
+            <p class="ajuda">Criar peças é de todo mundo. Marque o que mais esta pessoa pode abrir.</p>
+            <label class="campo-check"><input type="checkbox" checked disabled> <span>Criar peça</span></label>
+            <label class="campo-check"><input type="checkbox" name="tela" value="painel"> <span>Painel</span></label>
+            <label class="campo-check"><input type="checkbox" name="tela" value="nucleo"> <span>Núcleo da Marca</span></label>
+            <label class="campo-check"><input type="checkbox" name="tela" value="radar"> <span>Radar</span></label>
+          </fieldset>
           <div class="acoes" style="margin-top:4px">
             <button class="btn primario" type="submit" id="a-salvar">Criar acesso</button>
             <button class="btn secundario" type="button" id="a-cancelar" hidden>Cancelar</button>
@@ -43,7 +51,7 @@
         <p class="sub">Cada pessoa entra com o próprio usuário. Se um administrador perder o acesso, o login reserva fica no segredo USUARIOS do Cloudflare.</p>
         <div class="tabela-caixa">
           <table class="lista">
-            <thead><tr><th>Nome</th><th>Usuário</th><th>Desde</th><th></th></tr></thead>
+            <thead><tr><th>Nome</th><th>Usuário</th><th>Telas</th><th></th></tr></thead>
             <tbody id="lista-acessos"><tr><td colspan="4">Carregando…</td></tr></tbody>
           </table>
         </div>

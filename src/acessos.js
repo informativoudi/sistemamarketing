@@ -1,5 +1,5 @@
 /* ============================================================
-   Acessos · incluir, trocar senha e remover logins do Marketing.
+   Acessos · incluir, trocar senha, liberar telas e remover logins do time de Design.
    Tudo é gravado pela API do Cloudflare (tabela usuarios, senha com hash).
    Só administradores veem esta página funcionando.
    ============================================================ */
@@ -34,14 +34,25 @@
         var editar = A.el('button', { type: 'button', texto: 'Editar', onclick: function () { editar_(u); } });
         var remover = A.el('button', { type: 'button', texto: 'Remover', onclick: function () { remover_(u, remover); } });
         if (u.usuario === ctx.usuario) remover.disabled = true;
-        corpo.appendChild(A.el('tr', null, [nome, A.el('td', { 'class': 'cod', texto: u.usuario }), A.el('td', { texto: data(u.criado_em) }), A.el('td', null, [A.el('div', { style: 'display:flex;gap:6px;justify-content:flex-end' }, [editar, remover])])]));
+        var nomesTelas = (A.TELAS || []).filter(function (t) { return u.admin || (u.telas || ['criar']).indexOf(t.id) >= 0 || t.id === 'criar'; }).map(function (t) { return t.nome; });
+        corpo.appendChild(A.el('tr', null, [nome, A.el('td', { 'class': 'cod', texto: u.usuario }), A.el('td', { texto: u.admin ? 'Todas' : nomesTelas.join(', ') }), A.el('td', null, [A.el('div', { style: 'display:flex;gap:6px;justify-content:flex-end' }, [editar, remover])])]));
       });
     }).catch(function (e) { corpo.textContent = ''; corpo.appendChild(A.el('tr', null, [A.el('td', { colspan: '4', texto: 'Não consegui carregar: ' + e.message })])); });
   }
 
+  function marcarTelas(lista) {
+    document.querySelectorAll('#a-telas input[name="tela"]').forEach(function (c) { c.checked = lista.indexOf(c.value) >= 0; });
+    atualizarTelas();
+  }
+  // Administrador vê tudo: as caixas ficam marcadas e travadas.
+  function atualizarTelas() {
+    var adm = $('a-admin').checked;
+    document.querySelectorAll('#a-telas input[name="tela"]').forEach(function (c) { c.disabled = adm; if (adm) c.checked = true; });
+  }
   function limpar() {
     editando = null;
     $('form-acesso').reset();
+    atualizarTelas();
     $('a-usuario').disabled = false;
     $('form-titulo').textContent = 'Novo acesso';
     $('a-salvar').textContent = 'Criar acesso';
@@ -57,6 +68,7 @@
     $('a-senha').value = ''; $('a-senha').placeholder = 'Deixe em branco para manter';
     $('a-senha-ajuda').textContent = 'Preencha só se quiser trocar a senha.';
     $('a-admin').checked = !!u.admin;
+    marcarTelas(u.telas || []);
     $('form-titulo').textContent = 'Editar ' + (u.nome || u.usuario);
     $('a-salvar').textContent = 'Salvar alterações';
     $('a-cancelar').hidden = false;
@@ -75,7 +87,8 @@
   function salvar(e) {
     e.preventDefault();
     var st = $('a-status');
-    var dados = { nome: $('a-nome').value.trim(), usuario: $('a-usuario').value.trim().toLowerCase(), senha: $('a-senha').value, admin: $('a-admin').checked };
+    var telas = Array.prototype.map.call(document.querySelectorAll('#a-telas input[name="tela"]:checked'), function (c) { return c.value; });
+    var dados = { nome: $('a-nome').value.trim(), usuario: $('a-usuario').value.trim().toLowerCase(), senha: $('a-senha').value, admin: $('a-admin').checked, telas: telas };
     if (!dados.nome) { st.textContent = 'Preencha o nome.'; $('a-nome').focus(); return; }
     if (!dados.usuario) { st.textContent = 'Preencha o usuário.'; $('a-usuario').focus(); return; }
     if (!editando && dados.senha.length < 8) { st.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; $('a-senha').focus(); return; }
@@ -93,6 +106,7 @@
       if (!c.admin || c.local && !A.api()) { $('sem-permissao').hidden = false; $('acessos-area').hidden = true; return; }
       $('form-acesso').addEventListener('submit', salvar);
       $('a-cancelar').addEventListener('click', limpar);
+      $('a-admin').addEventListener('change', atualizarTelas);
       carregar();
     }
   });

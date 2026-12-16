@@ -157,6 +157,7 @@
     return {
       variante: 'documento', estilo: estilo, tamanho: tam, pagina: T, margem: MARG, larguraTexto: LARG,
       caracteres: caracteres, blocos: itens, figuras: figuras, comTabela: comTabela,
+      fichaSoPrimeira: estilo === 'interno' && dados.cabecalhoRepetir === 'Só na primeira página',
       ficha: {
         titulo: limpar(dados.titulo), nominacao: limpar(dados.nominacao) || limpar(dados.titulo), area: limpar(dados.donoProcesso) || limpar(dados.area) || '—', classificacao: dados.classificacao || 'Interno',
         dataAprovacao: dataBR(dados.dataAprovacao), dataRevisao: dataBR(dados.dataRevisao), versao: limpar(dados.versao) || '1.0'
@@ -183,7 +184,7 @@
   function segmentos(t) {
     // devolve [{t, b, i, h}] a partir de **negrito**, *itálico* e ==(cor)realce==
     var out = [];
-    var re = /\*\*([\s\S]+?)\*\*|==\(([a-z0-9-]+)\)([\s\S]+?)==|==([\s\S]+?)==|(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g;
+    var re = /\*\*([\s\S]+?)\*\*|==\(([a-z0-9-]+)\)([\s\S]+?)==|==([\s\S]+?)==|(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)|\^\^\(([a-z0-9-]+)\)([\s\S]+?)\^\^/g;
     var i = 0, m;
     while ((m = re.exec(t))) {
       var ini = m.index + (m[5] ? m[5].length : 0);
@@ -191,6 +192,7 @@
       if (m[1] != null) out.push({ t: m[1], b: true });
       else if (m[3] != null) out.push({ t: m[3], h: m[2] });
       else if (m[4] != null) out.push({ t: m[4], h: 'citrico' });
+      else if (m[8] != null) out.push({ t: m[8], cor: m[7] });
       else out.push({ t: m[6], i: true });
       i = re.lastIndex;
     }
@@ -261,6 +263,7 @@
         var x = esc(s.t);
         if (s.b) return '<strong>' + x + '</strong>';
         if (s.i) return '<em>' + x + '</em>';
+        if (s.cor) { var ct = raiz.UnimedMotor.corDaPaleta(s.cor); return ct ? '<span style="color:' + (ct.id === 'branco' ? '#ffffff' : ct.fundo) + ';">' + x + '</span>' : x; }
         if (s.h) return '<span style="background:' + corRealce(plano, marca, s.h) + ';color:' + c.verdeEscuro + ';border-radius:999px;padding:0 ' + P(6) + ';-webkit-box-decoration-break:clone;box-decoration-break:clone;">' + x + '</span>';
         return x;
       }).join('');
@@ -411,7 +414,8 @@
     // Título de seção nunca fica sozinho no fim da página: desce com o bloco seguinte.
     var script = '(function(){if(window.frameElement&&/html2canvas/.test(window.frameElement.className||""))return;' +
       'var fonte=document.getElementById("fonte"),molde=document.getElementById("molde"),lugar=document.getElementById("paginas");' +
-      'function pagina(){var p=molde.firstElementChild.cloneNode(true);lugar.appendChild(p);var c=p.querySelector(".conteudo");var cb=p.querySelector(".cabeca");c.style.top=(cb.offsetTop+cb.offsetHeight+(parseFloat(getComputedStyle(cb).marginBottom)||0))+"px";return c;}' +
+      'var SO1=' + (plano.fichaSoPrimeira ? 'true' : 'false') + ';' +
+      'function pagina(){var p=molde.firstElementChild.cloneNode(true);lugar.appendChild(p);if(SO1&&lugar.children.length>1){var tf=p.querySelector(".ficha");if(tf)tf.remove();}var c=p.querySelector(".conteudo");var cb=p.querySelector(".cabeca");c.style.top=(cb.offsetTop+cb.offsetHeight+(parseFloat(getComputedStyle(cb).marginBottom)||0))+"px";return c;}' +
       'function titulo(e){return e&&(e.classList.contains("sec")||e.classList.contains("sec-el")||e.classList.contains("sub-el"));}' +
       'var vez=0;function montar(){var minha=++vez;lugar.innerHTML="";var bl=Array.prototype.slice.call(fonte.children).map(function(b){return b.cloneNode(true);});var c=pagina();' +
       'bl.forEach(function(b){c.appendChild(b);if(c.scrollHeight>c.clientHeight+1&&c.children.length>1){c.removeChild(b);' +
@@ -488,7 +492,8 @@
     }
     function runsRicos(t, o) {
       return segmentos(t).map(function (s) {
-        return run(s.t, Object.assign({}, o, { b: s.b || (o && o.b), i: s.i, fundo: s.h ? hex(corRealce(plano, marca, s.h)) : null, cor: s.b || s.h ? hex(c.verdeEscuro) : (o && o.cor) }));
+        var corT = s.cor && raiz.UnimedMotor.corDaPaleta(s.cor);
+        return run(s.t, Object.assign({}, o, { b: s.b || (o && o.b), i: s.i, fundo: s.h ? hex(corRealce(plano, marca, s.h)) : null, cor: corT ? hex(corT.fundo) : s.b || s.h ? hex(c.verdeEscuro) : (o && o.cor) }));
       }).join('');
     }
     function par(conteudo, o) {
@@ -559,7 +564,8 @@
         celula(LARG - cTit, par(formas, { depois: 0, linha: 240, jc: 'right' }), { v: 'center' }))) +
         par('', { depois: 0, linha: 120, borda: [6, hex(c.borda), 'bottom', 4] });
     } else {
-      cabecalho = (formas ? par(formas, { depois: 100, linha: 240, jc: 'right' }) : '') + (plano.comTabela === false ? '' : ficha);
+      // "Só na primeira página": a tabela vai para o começo do texto; o cabeçalho fica só com a faixa da marca.
+      cabecalho = (formas ? par(formas, { depois: 100, linha: 240, jc: 'right' }) : '') + (plano.comTabela === false || plano.fichaSoPrimeira ? '' : ficha);
     }
     var header1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + cabecalho + par('', { depois: 0, linha: 240 }) + '</w:hdr>';
     var header2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + par('', { depois: 0 }) + '</w:hdr>';
@@ -673,6 +679,7 @@
     var sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH1"/><w:headerReference w:type="first" r:id="rIdH2"/>' +
       '<w:footerReference w:type="default" r:id="rIdF1"/><w:footerReference w:type="first" r:id="rIdF2"/>' +
       '<w:pgSz w:w="' + Math.round(T.mm[0] * TW_MM) + '" w:h="' + Math.round(T.mm[1] * TW_MM) + '"/><w:pgMar w:top="' + Math.round(MARG * TW_MM) + '" w:right="' + Math.round(MARG * TW_MM) + '" w:bottom="' + Math.round((MARG + 2) * TW_MM) + '" w:left="' + Math.round(MARG * TW_MM) + '" w:header="' + Math.round(MARG * 0.62 * TW_MM) + '" w:footer="' + Math.round(MARG * 0.5 * TW_MM) + '" w:gutter="0"/><w:titlePg/></w:sectPr>';
+    if (!el && plano.fichaSoPrimeira && plano.comTabela !== false) corpo = ficha + par('', { depois: 240, linha: 240 }) + corpo;
     var documento = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + capa + corpo + sect + '</w:body></w:document>';
 
     var estilos = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +

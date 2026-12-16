@@ -45,10 +45,11 @@
       <ul id="formato-lista" role="listbox" hidden></ul>
     </div>
     <div class="atalhos" id="atalhos"></div>
-    <div class="campanhas-ano" id="campanhas-ano" hidden>
-      <h2>Campanhas do ano <span id="campanhas-guarda"></span></h2>
-      <div class="campanhas-cards" id="campanhas-cards"></div>
-    </div>
+    <div class="campanhas-ano" id="campanhas-ano" hidden><span id="campanhas-guarda"></span><div class="campanhas-cards" id="campanhas-cards"></div></div>
+    <details class="logos-inicio" id="logos-inicio">
+      <summary>Logos para baixar</summary>
+      <div id="logos-inicio-lista"></div>
+    </details>
     <div class="minhas" id="minhas" hidden>
       <h2>Suas peças</h2>
       <ul id="minhas-lista"></ul>
@@ -62,7 +63,7 @@
     </div>
     <div id="painel-editar" class="painel-editar" role="tabpanel" aria-labelledby="aba-editar">
       <form id="formulario" novalidate>
-        <div class="cartao quem compacto" id="quem">
+        <div class="cartao quem compacto" id="quem" hidden>
           <div class="quem-resumo" id="quem-resumo">
             <p>Pedido por <b id="quem-nome"></b> · <span id="quem-area"></span></p>
             <button class="link" type="button" id="quem-trocar">Trocar</button>
@@ -77,7 +78,7 @@
           <div id="rascunho" class="alerta ok rascunho" role="status" hidden></div>
           <div id="campos"></div>
           <div id="mensagens"></div>
-          <div class="campo email-campo" data-campo="email" id="email-caixa">
+          <div class="campo email-campo" data-campo="email" id="email-caixa" hidden>
             <label for="f-email">Seu e-mail corporativo <span class="opc">· para receber a aprovação e o link de download</span></label>
             <input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" placeholder="nome@unimeduberlandia.coop.br">
           </div>
@@ -125,6 +126,7 @@
 </main>
 
 <script src="src/acesso.js"></script>
+<script src="src/logos.js"></script>
 <script src="src/motor.js"></script>
 <script src="src/icones.js"></script>
 <script src="src/importar.js"></script>

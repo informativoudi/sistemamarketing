@@ -30,13 +30,11 @@
   }
   function limpar(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
   function semMarcas(t) {
-    return String(t == null ? '' : t).replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\*\*([\s\S]+?)\*\*/g, '$1');
+    return String(t == null ? '' : t).replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1').replace(/\*\*([\s\S]+?)\*\*/g, '$1');
   }
-  function rico(t) {
-    return esc(String(t || '').replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1'))
-      .replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;">$1</strong>')
-      .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
-  }
+  /* Formatação de texto (negrito, itálico, realce e cor do texto), igual em todas as peças. */
+  var REALCES = null;
+  function rico(t, forte) { return raiz.UnimedMotor.inline(t, { realces: REALCES, forte: forte }); }
   function luz(hex) {
     var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return 1;
     var n = parseInt(m[1], 16);
@@ -315,30 +313,40 @@
   /* ---------- Título em tipografia mista ---------- */
   var LIGA = { de: 1, da: 1, do: 1, das: 1, dos: 1, em: 1, no: 1, na: 1, nos: 1, nas: 1, que: 1, por: 1, para: 1, pra: 1, com: 1, sem: 1, a: 1, o: 1, as: 1, os: 1, e: 1, 'é': 1, ao: 1, 'à': 1, um: 1, uma: 1, se: 1, ou: 1, mais: 1, seu: 1, sua: 1, te: 1 };
   function tituloMisto(titulo, cp, slab, fim) {
-    var bruto = semMarcas(limpar(titulo));
-    var marcadas = /(^|\s)\*[^*]+\*/.test(bruto);
+    // Realce (==(cor)…==) e cor do texto (^^(cor)…^^) valem por palavra; negrito (**) vira Black.
+    var M = raiz.UnimedMotor;
+    var bruto = limpar(titulo).replace(/\*\*([\s\S]+?)\*\*/g, '$1');
+    var marcadas = /(^|\s)\*[^*]+\*/.test(bruto.replace(/==\([a-z0-9-]+\)|==|\^\^\([a-z0-9-]+\)|\^\^/g, ''));
     var partes = [];
-    bruto.replace(/\*([^*]+)\*|(\S+)/g, function (t, a, b) {
-      if (a) a.split(/\s+/).forEach(function (w) { partes.push({ t: w, slab: true }); });
+    bruto.replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==|==([\s\S]+?)==|\^\^\(([a-z0-9-]+)\)([\s\S]+?)\^\^|\*([^*]+)\*|(\S+)/g, function (t, rid, ra, rb, cid, ca, a, b) {
+      if (ra || rb) (ra || rb).replace(/\*/g, '').split(/\s+/).filter(Boolean).forEach(function (w) { partes.push({ t: w, slab: false, realce: rid || 'citrico' }); });
+      else if (ca) ca.replace(/\*/g, '').split(/\s+/).filter(Boolean).forEach(function (w) { partes.push({ t: w, slab: false, cor: cid }); });
+      else if (a) a.split(/\s+/).forEach(function (w) { partes.push({ t: w, slab: true }); });
       else partes.push({ t: b, slab: false });
       return t;
     });
+    var veste = function (p, html) {
+      if (p.realce) { var r = (REALCES || []).filter(function (x) { return x.id === p.realce; })[0] || M.corDaPaleta(p.realce) || M.corDaPaleta('citrico'); return '<span style="background-color:' + r.fundo + ';color:' + r.texto + ';padding:0 .08em;-webkit-box-decoration-break:clone;box-decoration-break:clone;">' + html + '</span>'; }
+      if (p.cor) { var c2 = M.corDaPaleta(p.cor); return c2 ? '<span style="color:' + (c2.id === 'branco' ? '#ffffff' : c2.fundo) + ';">' + html + '</span>' : html; }
+      return html;
+    };
     // O ponto final (quadrado laranja) fica colado na última palavra: nunca cai sozinho na linha de baixo.
     var junta = function (lista) { if (!fim || !lista.length) return lista.join(' '); var u = lista.pop(); return lista.concat(['<span style="white-space:nowrap;">' + u + fim + '</span>']).join(' '); };
-    if (!cp.misto) return junta(partes.map(function (p) { return esc(p.t); }));
+    if (!cp.misto) return junta(partes.map(function (p) { return veste(p, esc(p.t)); }));
     if (!marcadas && partes.length > 1) {
       for (var i = partes.length - 1; i >= 0; i--) { if (!LIGA[partes[i].t.toLowerCase().replace(/[^\wà-ú]/gi, '')]) { partes[i].slab = true; break; } }
     }
     return junta(partes.map(function (p) {
       var w = p.t.toLowerCase().replace(/[^\wà-ú]/gi, '');
       if (p.slab) return '<span style="font-family:' + slab + ';font-weight:700;text-transform:none;letter-spacing:-0.045em;color:' + cp.destaque + ';">' + esc(p.t) + '</span>';
-      if (LIGA[w]) return '<span style="font-weight:200;letter-spacing:-0.035em;">' + esc(p.t) + '</span>';
-      return '<span style="font-weight:900;">' + esc(p.t) + '</span>';
+      if (LIGA[w] && !p.realce && !p.cor) return '<span style="font-weight:200;letter-spacing:-0.035em;">' + esc(p.t) + '</span>';
+      return veste(p, '<span style="font-weight:900;">' + esc(p.t) + '</span>');
     }));
   }
 
   /* ---------- Desenho ---------- */
   function render(plano, dados, marca, opcoes) {
+    REALCES = plano.realces || null;
     var base = opcoes.baseUrl || '';
     var c = marca.cores, cp = plano.campanha, g = plano.geo, P = cp.P;
     var W = g.W, H = g.H, m = g.m, U = g.U;
@@ -391,7 +399,7 @@
     }
     if (cp.estilo === 'icones' && g.area) {
       var A2 = g.area;
-      var itens = String(dados.itens || '').split(/[,;\n]+/).map(limpar).filter(Boolean);
+      var itens = semMarcas(String(dados.itens || '')).replace(/\*/g, '').split(/[,;\n]+/).map(limpar).filter(Boolean);
       var padrao = cp.itensPadrao || (((marca.icones || {}).padraoPorTema || {})[dados.tema]) || ['Consulta', 'Telemedicina', 'Carteirinha', 'Cuidado', 'Família', 'Agenda'];
       var total = A2.cols * A2.rows - (g.foto ? 2 : 0);
       var CARTOES = cp.cartoes || [[P.petroleo, '#ffffff', P.citrico], ['#ffffff', P.petroleo, P.laranja], [P.institucional, '#ffffff', P.citrico], [P.citrico, P.petroleo, P.institucional], [P.rosa, P.petroleo, P.institucional], [P.petroleo, '#ffffff', P.amarelo]];
@@ -473,9 +481,11 @@
     var itx = [];
     itx.push('<p ' + TX + ' style="margin:0 0 ' + Math.round(gap * 0.7) + 'px;font-size:' + chapeuPx + 'px;font-weight:700;letter-spacing:' + (chapeuPx * 0.2).toFixed(1) + 'px;line-height:1.2;text-transform:uppercase;color:' + corChapeu + ';">' + esc((plano.selo ? plano.selo + ' · ' : '') + plano.cabecalho) + '</p>');
     if (filete) itx.push(filete);
-    itx.push('<h1 ' + TX + ' style="margin:0;font-size:' + plano.tituloPx + 'px;font-weight:900;line-height:.9;letter-spacing:' + (-plano.tituloPx * 0.04).toFixed(1) + 'px;' + (cp.caixaAlta ? 'text-transform:uppercase;' : '') + 'color:' + cp.texto + ';">' + tituloMisto(dados.titulo, cp, SLAB, cp.ponto ? '<span style="display:inline-block;width:.17em;height:.17em;margin-left:.04em;background:' + P.laranja + ';"></span>' : '') + '</h1>');
+    itx.push('<h1 ' + TX + ' style="margin:0;font-size:' + plano.tituloPx + 'px;font-weight:900;line-height:.95;letter-spacing:' + (-plano.tituloPx * 0.035).toFixed(1) + 'px;word-spacing:' + (plano.tituloPx * 0.14).toFixed(1) + 'px;' + (cp.caixaAlta ? 'text-transform:uppercase;' : '') + 'color:' + cp.texto + ';">' + tituloMisto(dados.titulo, cp, SLAB, cp.ponto ? '<span style="display:inline-block;width:.17em;height:.17em;margin-left:.04em;background:' + P.laranja + ';"></span>' : '') + '</h1>');
     if (filete) itx.push(filete);
     if (limpar(dados.subtitulo)) itx.push('<p ' + TX + ' style="margin:' + gap + 'px 0 0;font-size:' + subPx + 'px;font-weight:400;line-height:1.3;color:' + corApoio + ';">' + rico(limpar(dados.subtitulo)) + '</p>');
+    // Texto de corpo (nível "Mais texto" ou "Intermediário"), com o mesmo desenho das peças fixas.
+    if (plano.corpo && raiz.UnimedPecaFixaCorpo) itx.push(raiz.UnimedPecaFixaCorpo(plano.corpo, Math.max(12, Math.round(subPx * 0.78)), Math.round(gap * 0.9), corApoio, TX));
     var sombra = Math.max(3, Math.round(botaoPx * 0.22));
     var borda = Math.max(2, Math.round(botaoPx * 0.09));
     // Botões: no fundo claro ganham borda e sombra dura (neo-brutalismo), desenhadas como formas.

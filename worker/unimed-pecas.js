@@ -13,8 +13,12 @@
 // - Limite de envios por IP (contra spam e para não estourar a cota gratuita).
 // - Não guardamos IP: os limites usam um código (hash) do IP que some em 2 h.
 //
-// Aprovação (etapa 3)
-// - Toda peça entra como "aguardando". O Marketing (com login) aprova ou reprova
+// Acesso (dez/2026): a plataforma é só do time de Design. Todo pedido vem de alguém
+// logado e entra aprovado. Cada usuário tem as telas que o administrador liberar
+// (coluna "telas"); a criação de peças é de todos.
+//
+// Aprovação (histórico)
+// - Sem login, a peça entra como "aguardando". O Marketing (com login) aprova ou reprova
 //   com uma observação. Quem pediu acompanha por um link com chave própria
 //   (?pedido=CÓDIGO&t=CHAVE): a chave é uma assinatura HMAC do código, não dá
 //   para adivinhar a de outra peça.
@@ -71,7 +75,19 @@ async function garantirTabela(env) {
   for (const col of ['status', 'email', 'observacao', 'decidido_por', 'decidido_em', 'versao_de']) {
     if (!tem.has(col)) await env.DB.prepare('ALTER TABLE pedidos ADD COLUMN ' + col + ' TEXT').run();
   }
+  // Telas liberadas para cada pessoa (lista em JSON). Administrador vê todas.
+  const { results: colU } = await env.DB.prepare('PRAGMA table_info(usuarios)').all();
+  if (!colU.some((c) => c.name === 'telas')) await env.DB.prepare('ALTER TABLE usuarios ADD COLUMN telas TEXT').run();
   pronto = true;
+}
+
+// ---------- Telas do sistema ----------
+// "criar" (criação de peças) é de todo mundo; as outras, quem administra libera.
+const TELAS = ['criar', 'painel', 'nucleo', 'radar'];
+function telasDe(admin, bruto) {
+  if (admin) return TELAS.slice();
+  let l = []; try { l = JSON.parse(bruto || '[]'); } catch (e) { l = []; }
+  return ['criar'].concat((Array.isArray(l) ? l : []).filter((t) => TELAS.includes(t) && t !== 'criar'));
 }
 
 // ---------- Chave dos links de acompanhamento (HMAC do código) ----------
@@ -114,12 +130,12 @@ async function conferirSenha(env, usuario, senha) {
   if (env.USUARIOS) {
     let lista = {}; try { lista = JSON.parse(env.USUARIOS); } catch (e) { lista = {}; }
     const chave = Object.keys(lista).find((k) => k.toLowerCase() === u);
-    if (chave && iguais(senha, String(lista[chave]))) return { usuario: chave.toLowerCase(), nome: chave, admin: true };
+    if (chave && iguais(senha, String(lista[chave]))) return { usuario: chave.toLowerCase(), nome: chave, admin: true, telas: TELAS.slice() };
   }
-  const r = await env.DB.prepare('SELECT usuario, nome, hash, sal, admin FROM usuarios WHERE usuario = ?1').bind(u).first();
+  const r = await env.DB.prepare('SELECT usuario, nome, hash, sal, admin, telas FROM usuarios WHERE usuario = ?1').bind(u).first();
   if (!r) { await gerarHash(senha, '00'.repeat(16)); return null; } // mesmo tempo de resposta, exista ou não
   if (!iguais(await gerarHash(senha, r.sal), r.hash)) return null;
-  return { usuario: r.usuario, nome: r.nome || r.usuario, admin: !!r.admin };
+  return { usuario: r.usuario, nome: r.nome || r.usuario, admin: !!r.admin, telas: telasDe(!!r.admin, r.telas) };
 }
 
 // Quem está fazendo o pedido (pelo passe "Bearer <token>"): { usuario, nome, admin } ou null.
@@ -128,7 +144,9 @@ async function sessao(req, env) {
   if (!/^Bearer [a-f0-9]{64}$/.test(h)) return null;
   const r = await env.DB.prepare('SELECT usuario, nome, admin, expira FROM sessoes WHERE token = ?1').bind(await sha256(h.slice(7))).first();
   if (!r || r.expira < Date.now()) return null;
-  return { usuario: r.usuario, nome: r.nome, admin: !!r.admin };
+  const u = await env.DB.prepare('SELECT admin, telas FROM usuarios WHERE usuario = ?1').bind(r.usuario).first();
+  const admin = u ? !!u.admin : !!r.admin;
+  return { usuario: r.usuario, nome: r.nome, admin, telas: telasDe(admin, u && u.telas) };
 }
 
 export default {
@@ -190,8 +208,8 @@ async function atender(req, env) {
     if (!quem) return json(req, { erro: 'Sessão expirada. Entre de novo.' }, 401);
     if (!quem.admin) return json(req, { erro: 'Só administradores podem mexer nos acessos.' }, 403);
     if (p === '/usuarios' && req.method === 'GET') {
-      const { results } = await env.DB.prepare('SELECT usuario, nome, admin, criado_em FROM usuarios ORDER BY nome').all();
-      return json(req, results.map((r) => ({ ...r, admin: !!r.admin })));
+      const { results } = await env.DB.prepare('SELECT usuario, nome, admin, telas, criado_em FROM usuarios ORDER BY nome').all();
+      return json(req, results.map((r) => ({ ...r, admin: !!r.admin, telas: telasDe(!!r.admin, r.telas) })));
     }
     if (p === '/usuarios' && req.method === 'POST') {
       let d; try { d = await req.json(); } catch (e) { return json(req, { erro: 'Pedido inválido.' }, 400); }
@@ -202,14 +220,16 @@ async function atender(req, env) {
       if ((!existe || senha) && senha.length < 8) return json(req, { erro: 'A senha precisa ter pelo menos 8 caracteres.' }, 400);
       const nome = String(d.nome || usuario).trim().slice(0, 80);
       const admin = d.admin ? 1 : 0;
+      const telas = JSON.stringify((Array.isArray(d.telas) ? d.telas : []).filter((t) => TELAS.includes(t) && t !== 'criar'));
       if (senha) {
         const sal = aleatorio(16);
         await env.DB.prepare('INSERT INTO usuarios (usuario, nome, hash, sal, admin, criado_em) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(usuario) DO UPDATE SET nome = ?2, hash = ?3, sal = ?4, admin = ?5')
           .bind(usuario, nome, await gerarHash(senha, sal), sal, admin, new Date().toISOString()).run();
         // Senha trocada: derruba as sessões abertas dessa pessoa.
         if (existe) await env.DB.prepare('DELETE FROM sessoes WHERE usuario = ?1').bind(usuario).run();
+        await env.DB.prepare('UPDATE usuarios SET telas = ?2 WHERE usuario = ?1').bind(usuario, telas).run();
       } else {
-        await env.DB.prepare('UPDATE usuarios SET nome = ?2, admin = ?3 WHERE usuario = ?1').bind(usuario, nome, admin).run();
+        await env.DB.prepare('UPDATE usuarios SET nome = ?2, admin = ?3, telas = ?4 WHERE usuario = ?1').bind(usuario, nome, admin, telas).run();
       }
       return json(req, { ok: true, usuario }, existe ? 200 : 201);
     }
@@ -231,7 +251,8 @@ async function atender(req, env) {
     try { d = JSON.parse(texto); } catch (e) { return json(req, { erro: 'Pedido inválido.' }, 400); }
     if (!d.codigo || !CODIGO.test(d.codigo)) return json(req, { erro: 'Código inválido.' }, 400);
     // Ajuste do Marketing: com login e ?aprovar=1, a nova versão já entra aprovada.
-    const mk = url.searchParams.get('aprovar') === '1' ? await sessao(req, env) : null;
+    // Só o time de Design usa a plataforma: com login, a peça entra aprovada (sem etapa de aprovação).
+    const mk = await sessao(req, env);
     const agora = new Date().toISOString();
     const email = /^[^\s@<>"',;]{1,80}@[^\s@<>"',;]{1,120}\.[a-z]{2,}$/i.test(String(d.email || '')) ? String(d.email).toLowerCase() : null;
     const versaoDe = d.conteudo && CODIGO.test(String(d.conteudo.versao_de || '')) ? d.conteudo.versao_de : null;

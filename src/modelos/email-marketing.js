@@ -27,7 +27,7 @@
 
   function puro(t) {
     return String(t == null ? '' : t)
-      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
   }
 
@@ -57,11 +57,12 @@
       return esc(t)
         .replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==/gi, function (m, id, x) { return realce(id, x); })
         .replace(/==([\s\S]+?)==/g, function (m, x) { return realce(null, x); })
+        .replace(/\^\^\(([a-z0-9-]+)\)([\s\S]+?)\^\^/gi, function (m, id, x) { var ct = raiz.UnimedMotor && raiz.UnimedMotor.corDaPaleta(id); return ct ? '<span style="color:' + (ct.id === 'branco' ? '#ffffff' : ct.fundo) + ';">' + x + '</span>' : x; })
         .replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:bold;">$1</strong>')
         .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
     }
 
-    var titulo = esc(puro(String(dados.titulo || '').trim().replace(/[.!]\s*$/, '')));
+    var titulo = rico(String(dados.titulo || '').trim().replace(/[.!]\s*$/, ''));
     var quadrado = plano.flags.quadradoLaranja ? '<span style="color:' + c.laranja + ';">&#9632;</span>' : '';
 
     /* ---------- Botão (CTA laranja, MS.138 p.168) ---------- */
@@ -217,7 +218,7 @@
     var barra = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px;"><tr><td ' + CX + ' width="28" height="4" bgcolor="' + c.citrico + '" style="width:28px;height:4px;line-height:4px;font-size:0;background:' + c.citrico + ';">&nbsp;</td></tr></table>';
     var chapeu = barra + '<p ' + TX + ' style="margin:0 0 10px;font-family:' + F + ';font-size:12px;font-weight:bold;letter-spacing:2px;line-height:16px;text-transform:uppercase;color:' + c.institucional + ';">' + esc(plano.tema.rotulo) + '</p>';
     var h1 = '<h1 class="t1" ' + TX + ' style="margin:0 0 ' + (dados.subtitulo ? '10px' : '20px') + ';font-family:' + F + ';font-size:' + plano.tituloPx + 'px;line-height:1.1;font-weight:bold;letter-spacing:-0.5px;color:' + c.verdeEscuro + ';">' + titulo + quadrado + '</h1>';
-    var subtitulo = dados.subtitulo ? '<p ' + TX + ' style="margin:0 0 22px;font-family:' + F + ';font-size:18px;font-style:italic;line-height:1.45;color:' + c.textoSuave + ';">' + rico(String(dados.subtitulo).replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==/gi, '$2').replace(/==([\s\S]+?)==/g, '$1')) + '</p>' : '';
+    var subtitulo = dados.subtitulo ? '<p ' + TX + ' style="margin:0 0 22px;font-family:' + F + ';font-size:18px;font-style:italic;line-height:1.45;color:' + c.textoSuave + ';">' + rico(String(dados.subtitulo).replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==/gi, '$2').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')) + '</p>' : '';
 
     /* ---------- Blocos na ordem escolhida (cabeçalho e rodapé fixos) ---------- */
     var pecas = {

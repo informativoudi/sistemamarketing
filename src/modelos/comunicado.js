@@ -91,10 +91,7 @@
     function P(n) { return 'calc(var(--s) * ' + (Math.round(n * kf * 100) / 100) + 'px)'; }
     function Q(n) { return (Math.round(n * k * 100) / 100) + 'px'; } // medidas que não encolhem
     var PET = '#00433f', CIT = '#d3d92b', V50 = '#e6f6ef', V100 = '#c4ebd9', V200 = '#8fd9b8', QUENTE = '#fdf1e7', LAR_E = '#b55816';
-    function rico(t) {
-      return esc(t).replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
-        .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/g, '<mark>$1</mark>').replace(/==([\s\S]+?)==/g, '<mark>$1</mark>');
-    }
+    function rico(t) { return raiz.UnimedMotor.inline(t, {}); }
     function itensHtml(b) {
       return b.itens.map(function (x) {
         if (x.tipo === 'lista') {
@@ -156,7 +153,7 @@
       '<div class="topo-l"><img class="logo" data-x="img" alt="' + (plano.logo === 'interno' ? 'Grupo Unimed Uberlândia' : 'Unimed Uberlândia') + '" src="' + esc(url(base, logo)) + '">' +
       (limpar(dados.cabecalho) ? '<p class="cab" data-x="texto">' + esc(limpar(dados.cabecalho)) + '</p>' : '') + '</div>' +
       (limpar(dados.chapeu) ? '<p class="chapeu" data-x="texto">' + esc(limpar(dados.chapeu)) + '</p>' : '<div style="height:' + P(34) + '"></div>') +
-      '<h1 data-x="texto">' + esc(M.semMarcas(limpar(dados.titulo))) + '</h1></header>' +
+      '<h1 data-x="texto">' + rico(limpar(dados.titulo)) + '</h1></header>' +
       '<main class="miolo">' + (intro ? '<p class="intro" data-x="texto">' + rico(intro) + '</p>' : '') + corpo + '</main>' +
       (limpar(dados.chamada) ? '<footer class="rodape" data-x="caixa"><p data-x="texto">' + rico(limpar(dados.chamada)) + '</p><img data-x="img" alt="" src="' + esc(url(base, 'assets/logos/pinheiro-branco.png')) + '"></footer>' : '') +
       '</div><script>' + script + '<\/script></body></html>';

@@ -20,15 +20,12 @@
   function limpar(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
   function puro(t) {
     return String(t == null ? '' : t)
-      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
+      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
   }
-  function rico(t) {
-    return esc(puro(t).length ? t : '')
-      .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
-      .replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;">$1</strong>')
-      .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
-  }
+  /* Formatação de texto (negrito, itálico, realce e cor do texto), igual em todas as peças. */
+  var REALCES = null;
+  function rico(t, forte) { return raiz.UnimedMotor.inline(t, { realces: REALCES, forte: forte }); }
   var MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
   /* ---------- Geometria a partir do tamanho e da margem ---------- */
@@ -77,10 +74,13 @@
     if (pub.layout !== 'campanha') return null;
     var t = raiz.UnimedTendencias || {};
     var linha = (t.campanhas || {})[/intern/i.test((dados && dados.publico) || '') ? 'interna' : 'externa'];
-    return { estilo: raiz.UnimedKeyArt.estiloDe(t, linha, dados) };
+    return { estilo: raiz.UnimedKeyArt.estiloDe(t, linha, ajustarEstilo(dados)) };
   }
+  function comFotoFundo(dados) { return !!(dados && dados.fotoFundo === 'Foto de fundo'); }
   function slots(formato, qtd, dados) {
     if (!qtd) return [];
+    // Foto de fundo: o enquadramento é a peça inteira.
+    if (comFotoFundo(dados)) return [{ w: formato.largura, h: formato.altura }];
     var g = geometria(formato, true, ehCampanha(formato, dados), dados && dados.ladoFoto);
     return [{ w: g.foto.w, h: g.foto.h }];
   }
@@ -89,7 +89,16 @@
      As duas são da mesma família (Tendências do ciclo), mas nunca se misturam:
      externa = forte, fundo escuro, todas as tendências, Unimed + ANS;
      interna = próxima, fundo claro, 2027 sutil, marca do Grupo. */
+  /* Nível e foto de fundo mudam o estilo da Key Art: foto de fundo → Foto cheia; minimalista sem foto → Tipográfico. */
+  function ajustarEstilo(dados) {
+    if (!dados) return dados;
+    if (comFotoFundo(dados) && (dados.imagens || []).length) return Object.assign({}, dados, { estilo: 'Foto cheia' });
+    if (dados.nivel === 'Minimalista' && !(dados.imagens || []).length && !/Tipogr/.test(dados.estilo || '')) return Object.assign({}, dados, { estilo: 'Tipográfico' });
+    return dados;
+  }
+  function corEscolhida(nome) { return nome && nome !== 'Automática' ? raiz.UnimedMotor.corDaPaleta(nome) : null; }
   function linhaCampanha(marca, tendencias, dados, porque) {
+    dados = ajustarEstilo(dados);
     var t = tendencias || {};
     var qual = /intern/i.test((dados && dados.publico) || '') ? 'interna' : 'externa';
     var todas = t.campanhas || {};
@@ -139,6 +148,25 @@
       var corTem = tem && tem.destaque ? pal.P[tem.destaque] || (marca.cores || {})[tem.destaque] : '';
       if (corTem && Math.abs(luz(corTem) - luz(cp.fundo)) > 0.35) cp.destaque = corTem;
     }
+    // Nível minimalista: sem grafismos, sem prova de processo e sem textura — só título e um destaque.
+    if (dados && dados.nivel === 'Minimalista') {
+      cp.elementos = false; cp.prova = false; cp.usaTextura = false; cp.minimal = true;
+      if (porque) porque.push('Nível minimalista → sem mosaico, sem marcas de processo e sem textura; o destaque fica só no título.');
+    }
+    // Cor de fundo e do texto escolhidas (paleta completa): o contraste é conferido.
+    var cf = corEscolhida(dados && dados.corFundo), ctx = corEscolhida(dados && dados.corTexto);
+    if (cf) {
+      cp.fundo = cf.fundo; cp.escuro = luz(cf.fundo) < 0.5;
+      cp.texto = cp.escuro ? '#ffffff' : (cp.P.petroleo || '#00433f');
+      cp.legenda = cp.escuro ? 'rgba(255,255,255,.72)' : (cp.P.petroleo || '#00433f');
+      if (Math.abs(luz(cp.destaque) - luz(cp.fundo)) < 0.3) cp.destaque = cp.escuro ? (cp.P.citrico || '#d3d92b') : (cp.P.institucional || '#00995d');
+      if (Math.abs(luz(cp.destaque) - luz(cp.fundo)) < 0.3) cp.destaque = cp.texto;
+      if (porque) porque.push('Cor de fundo ' + cf.nome + ' → texto ' + (cp.escuro ? 'branco' : 'petróleo') + ' para ler bem.');
+    }
+    if (ctx) {
+      cp.texto = ctx.id === 'branco' ? '#ffffff' : ctx.fundo;
+      if (porque) porque.push('Cor do texto: ' + ctx.nome + (Math.abs(luz(cp.texto) - luz(cp.fundo)) < 0.35 ? ' (atenção: pouco contraste com o fundo).' : '.'));
+    }
     if (tem && porque) porque.push('Campanha ' + tem.nome + ' → estilo padrão ' + (tem.estiloPadrao || '—') + ', destaque ' + (tem.destaque || '—') + (tem.aguardandoMaterial ? ' (visual provisório até chegar o material oficial).' : '.'));
     if (porque) {
       var nomes = ['titulo-contraste', 'neo-brutalismo', 'quadrado-laranja', 'moldura-box', 'textura-papel', 'prova-de-processo', 'elementos-key-art'].filter(usa)
@@ -168,11 +196,14 @@
     var campanha = null;
     if (pub.layout === 'campanha') campanha = linhaCampanha(marca, tendencias, dados, porque);
     if (campanha) { logo = marca.logos[campanha.marca] || logo; if (campanha.escuro) logo = Object.assign({}, logo, { claro: logo.escuro || logo.claro }); }
-    var g = geometria(formato, !!aprovada, campanha, dados.ladoFoto);
+    // Foto de fundo no institucional: a foto cobre a peça e o texto usa a área toda.
+    var fotoFundo = !campanha && !!aprovada && comFotoFundo(dados);
+    var g = geometria(formato, !!aprovada && !fotoFundo, campanha, dados.ladoFoto);
+    if (fotoFundo) porque.push('Foto de fundo → a foto cobre a peça, com a cor de fundo por cima do lado do texto.');
     if (g.inv) porque.push('Lado da foto invertido → ' + (g.tipo === 'largo' ? 'foto à esquerda, texto à direita.' : 'texto em cima, foto embaixo.'));
-    var imagens = aprovada ? { quantidade: 1, itens: [Object.assign({ arquivo: aprovada.arquivo, descricao: aprovada.descricao, w: g.foto.w, h: g.foto.h }, ap)] } : null;
+    var imagens = aprovada ? { quantidade: 1, itens: [Object.assign({ arquivo: aprovada.arquivo, descricao: aprovada.descricao, w: fotoFundo ? formato.largura : g.foto.w, h: fotoFundo ? formato.altura : g.foto.h }, ap)] } : null;
     porque.push(formato.largura + ' × ' + formato.altura + ' px, margem de ' + formato.margem + ' px → desenho ' + { largo: 'horizontal', quadrado: 'quadrado', alto: 'vertical' }[g.tipo] + '.');
-    porque.push(imagens ? 'Com imagem → foto no quadro de ' + g.foto.w + ' × ' + g.foto.h + ' px.' : 'Sem imagem → fundo de apoio com a grade leve.');
+    porque.push(fotoFundo ? 'Foto de fundo de ' + formato.largura + ' × ' + formato.altura + ' px.' : imagens && g.foto ? 'Com imagem → foto no quadro de ' + g.foto.w + ' × ' + g.foto.h + ' px.' : 'Sem imagem → fundo de apoio com a grade leve.');
     var titulo = puro(limpar(dados.titulo));
     var n = titulo.length;
     var base = g.tipo === 'largo' ? 0.105 : g.tipo === 'alto' ? (formato.largura / formato.altura < 0.6 ? 0.1 : 0.085) : 0.068;
@@ -181,6 +212,14 @@
       base = g.tipo === 'largo' ? (g.compacto ? 0.17 : 0.14) : g.tipo === 'alto' ? (fino ? 0.13 : 0.115) : 0.11;
     }
     var red = n > 65 ? 0.72 : n > 45 ? 0.85 : 1;
+    // Nível do estilo e texto de corpo.
+    var nivel = dados.nivel || 'Intermediário';
+    var corpo = nivel === 'Minimalista' ? '' : String(dados.corpo || '').trim();
+    if (nivel === 'Mais texto') red *= 0.82;
+    else if (corpo) red *= 0.88;
+    if (nivel === 'Minimalista') red *= 1.1;
+    if (nivel !== 'Intermediário') porque.push('Nível ' + nivel.toLowerCase() + (nivel === 'Mais texto' ? ' → título menor, mais espaço para o texto de corpo.' : ' → título maior e muito respiro.'));
+    if (dados.corpo && nivel === 'Minimalista') porque.push('O texto de corpo fica de fora no nível minimalista.');
     if (campanha) {
       // Escala por desenho (o tipográfico é o título) e o ajuste fino pedido pelo Design.
       red *= { tipografico: 1.4, dividido: g.tipo === 'largo' ? 0.92 : 1.05, fotocheia: 1.05 }[campanha.estilo] || 1;
@@ -199,10 +238,14 @@
     var servicos = (marca.assinaturaTextual && marca.assinaturaTextual.servicos) || {};
     var servico = !campanha && pub.ans && dados.filial && servicos[dados.filial] && servicos[dados.filial].nome ? servicos[dados.filial] : null;
     if (servico) porque.push('Peça externa de ' + dados.filial + ' → assinatura em letras (MS.024): ' + servico.nome + (servico.apoio ? ' / ' + servico.apoio : '') + '.');
+    var realcesF = ((formato.formatacao && formato.formatacao.realces) || []).map(function (r) { return { id: r.id, fundo: (marca.cores || {})[r.cor] || r.cor, texto: (marca.cores || {})[r.texto] || r.texto }; });
     return {
+      realces: realcesF.length ? realcesF : null,
+      fotoFundo: fotoFundo, nivel: nivel, corpo: corpo,
+      corFundo: corEscolhida(dados.corFundo), corTexto: corEscolhida(dados.corTexto),
       servico: servico,
       variante: 'fixa', varianteNome: g.tipo === 'largo' ? 'HORIZONTAL' : g.tipo === 'alto' ? 'VERTICAL' : 'QUADRADO',
-      caracteres: puro(limpar(dados.subtitulo)).length + n,
+      caracteres: puro(limpar(dados.subtitulo)).length + n + puro(corpo).length,
       publico: { nome: dados.publico || 'Interno', logo: logo, ans: campanha ? campanha.ans : !!pub.ans, assinatura: campanha ? logo.nome : pub.assinatura },
       selo: campanha && campanha.selo != null ? campanha.selo : pub.selo, tema: tema, imagens: imagens, geo: g, campanha: campanha,
       tituloPx: Math.round(g.U * base * red),
@@ -229,32 +272,47 @@
     var c = marca.cores, F = marca.tipografia.familia;
     var g = plano.geo, U = g.U, m = g.m, W = g.W, H = g.H;
     var r27 = marca.recursos2027 || {};
-    var fundo = plano.tema.fundoInterno ? (c[plano.tema.fundoInterno] || plano.tema.fundoInterno) : c.apoioAreia;
+    var fundo = plano.corFundo ? plano.corFundo.fundo : plano.tema.fundoInterno ? (c[plano.tema.fundoInterno] || plano.tema.fundoInterno) : c.apoioAreia;
+    // Cores do texto: escolhidas, ou as que leem bem sobre o fundo.
+    var escuroF = luz(fundo) < 0.5;
+    var corTit = plano.corTexto ? (plano.corTexto.id === 'branco' ? '#ffffff' : plano.corTexto.fundo) : escuroF ? '#ffffff' : c.verdeEscuro;
+    var corSub = plano.corTexto ? corTit : escuroF ? 'rgba(255,255,255,.9)' : c.texto;
+    var corChap = escuroF ? c.citrico : c.institucional;
+    var minimal = plano.nivel === 'Minimalista';
     var TX = 'data-x="texto"', CX = 'data-x="caixa"', IM = 'data-x="img"';
     var raioBox = function (r) { return r + 'px ' + r + 'px 0 ' + r + 'px'; };
     var html = [];
+    REALCES = plano.realces || null;
     if (plano.campanha) return embrulhar(raiz.UnimedKeyArt.render(plano, dados, marca, opcoes), plano.campanha.fundo);
 
     // Fundo: cor de apoio do tema + grade de 12 colunas quase invisível.
     var grade = r27.grade ? 'background-image:url(' + url(base, r27.grade) + ');background-size:100% auto;background-repeat:repeat-y;' : '';
     var areaFundo = g.tipo === 'largo' ? (g.inv && g.foto ? { x: g.foto.w, y: 0, w: W - g.foto.w, h: H } : { x: 0, y: 0, w: g.foto ? g.foto.x : W, h: H }) : { x: 0, y: 0, w: W, h: H };
-    html.push('<div ' + CX + ' style="position:absolute;left:' + areaFundo.x + 'px;top:' + areaFundo.y + 'px;width:' + areaFundo.w + 'px;height:' + areaFundo.h + 'px;background-color:' + fundo + ';' + grade + '"></div>');
+    html.push('<div ' + CX + ' style="position:absolute;left:' + areaFundo.x + 'px;top:' + areaFundo.y + 'px;width:' + areaFundo.w + 'px;height:' + areaFundo.h + 'px;background-color:' + fundo + ';' + (minimal ? '' : grade) + '"></div>');
+    // Foto de fundo: cobre a peça; a cor de fundo entra por cima, mais forte do lado do texto.
+    if (plano.fotoFundo && plano.imagens) {
+      var fi = plano.imagens.itens[0];
+      html.push('<img ' + IM + ' src="' + esc(fi.src || url(base, fi.arquivo)) + '" alt="' + esc(fi.descricao) + '" style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;object-fit:cover;">');
+      var dirF = g.tipo === 'largo' ? 'to right' : 'to bottom';
+      html.push('<div ' + CX + ' style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;background:linear-gradient(' + dirF + ',' + rgbaF(fundo, 0.94) + ' 0%,' + rgbaF(fundo, 0.86) + ' 42%,' + rgbaF(fundo, 0.25) + ' 78%,' + rgbaF(fundo, 0.05) + ' 100%);"></div>');
+    }
 
     // Logo (+ faixa do mosaico) no topo da área de texto.
     var logo = plano.publico.logo;
+    if (escuroF && logo.escuro && !/unimed-box/.test(logo.escuro)) logo = Object.assign({}, logo, { claro: logo.escuro });
     var logoH = g.tipo === 'largo' ? Math.max(Math.round(U * 0.11), 26) : Math.round(U * 0.06);
     var logoW = Math.round(logoH * logo.proporcao);
     var maxLogo = g.tipo === 'largo' ? g.texto.w * 0.8 : g.texto.w * 0.62;
     if (logoW > maxLogo) { logoW = Math.round(maxLogo); logoH = Math.round(logoW / logo.proporcao); }
     logoW = Math.max(logoW, marca.logos.minimoPx || 70);
     html.push('<img ' + IM + ' src="' + esc(url(base, logo.claro)) + '" alt="' + esc(logo.nome) + '" style="position:absolute;left:' + (g.tipo === 'largo' ? g.texto.x : m) + 'px;top:' + g.mt + 'px;width:' + logoW + 'px;height:' + Math.round(logoW / logo.proporcao) + 'px;">');
-    if (r27.mosaico && g.tipo !== 'largo') {
+    if (r27.mosaico && g.tipo !== 'largo' && !minimal) {
       var mh = Math.round(logoH * 0.9), mw = Math.round(mh * (r27.mosaicoLargura / r27.mosaicoAltura));
       html.push('<img ' + IM + ' src="' + esc(url(base, r27.mosaico)) + '" alt="" style="position:absolute;left:' + (W - m - mw) + 'px;top:' + (g.mt + Math.round((Math.round(logoW / logo.proporcao) - mh) / 2)) + 'px;width:' + mw + 'px;height:' + mh + 'px;">');
     }
 
     // Foto: no horizontal sangra à direita com o canto do box; nos outros, quadro box dentro da margem.
-    if (plano.imagens && g.foto) {
+    if (plano.imagens && g.foto && !plano.fotoFundo) {
       var it = plano.imagens.itens[0];
       var src = it.src || url(base, it.arquivo);
       var raio = g.tipo === 'largo' ? (g.inv ? '0 ' + Math.round(H * 0.16) + 'px 0 0' : Math.round(H * 0.16) + 'px 0 0 0') : raioBox(Math.round(U * 0.03));
@@ -271,10 +329,11 @@
     var botaoPx = g.tipo === 'largo' ? s(0.042) : s(0.026);
     var gap = g.tipo === 'largo' ? s(0.035) : s(0.022);
     var itens = [];
-    itens.push('<div ' + CX + ' style="width:' + s(g.tipo === 'largo' ? 0.08 : 0.05) + 'px;height:' + Math.max(3, s(g.tipo === 'largo' ? 0.012 : 0.007)) + 'px;background:' + c.citrico + ';margin-bottom:' + Math.round(gap * 0.8) + 'px;"></div>');
-    itens.push('<p ' + TX + ' style="margin:0 0 ' + Math.round(gap * 0.6) + 'px;font-size:' + chapeuPx + 'px;font-weight:700;letter-spacing:' + (chapeuPx * 0.14).toFixed(1) + 'px;line-height:1.2;text-transform:uppercase;color:' + c.institucional + ';">' + esc((plano.selo ? plano.selo + ' · ' : '') + plano.cabecalho) + '</p>');
-    itens.push('<h1 ' + TX + ' style="margin:0;font-size:' + plano.tituloPx + 'px;font-weight:800;line-height:1.05;letter-spacing:' + (-plano.tituloPx * 0.015).toFixed(1) + 'px;color:' + c.verdeEscuro + ';">' + esc(puro(limpar(dados.titulo))) + '<span style="color:' + c.laranja + ';">&#9632;</span></h1>');
-    if (limpar(dados.subtitulo)) itens.push('<p ' + TX + ' style="margin:' + gap + 'px 0 0;font-size:' + subPx + 'px;font-weight:400;line-height:1.3;color:' + c.texto + ';">' + rico(limpar(dados.subtitulo)) + '</p>');
+    if (!minimal) itens.push('<div ' + CX + ' style="width:' + s(g.tipo === 'largo' ? 0.08 : 0.05) + 'px;height:' + Math.max(3, s(g.tipo === 'largo' ? 0.012 : 0.007)) + 'px;background:' + c.citrico + ';margin-bottom:' + Math.round(gap * 0.8) + 'px;"></div>');
+    itens.push('<p ' + TX + ' style="margin:0 0 ' + Math.round(gap * 0.6) + 'px;font-size:' + chapeuPx + 'px;font-weight:700;letter-spacing:' + (chapeuPx * 0.14).toFixed(1) + 'px;line-height:1.2;text-transform:uppercase;color:' + corChap + ';">' + esc((plano.selo ? plano.selo + ' · ' : '') + plano.cabecalho) + '</p>');
+    itens.push('<h1 ' + TX + ' style="margin:0;font-size:' + plano.tituloPx + 'px;font-weight:' + (minimal ? 700 : 800) + ';line-height:1.05;letter-spacing:' + (-plano.tituloPx * 0.015).toFixed(1) + 'px;color:' + corTit + ';">' + rico(limpar(dados.titulo)) + '<span style="color:' + c.laranja + ';">&#9632;</span></h1>');
+    if (limpar(dados.subtitulo)) itens.push('<p ' + TX + ' style="margin:' + gap + 'px 0 0;font-size:' + subPx + 'px;font-weight:400;line-height:1.3;color:' + corSub + ';">' + rico(limpar(dados.subtitulo)) + '</p>');
+    if (plano.corpo) itens.push(corpoHtml(plano.corpo, Math.max(12, Math.round(subPx * 0.78)), Math.round(gap * 0.9), corSub, TX));
     var rodape = [];
     if (plano.data) {
       var dp = Math.round(botaoPx * 1.05);
@@ -326,7 +385,9 @@
       /* Encaixe: se o texto passar da área segura, o título (e depois o apoio) diminuem um pouco por vez. */
       '<script>(function(){var t=document.querySelector("[data-ajuste]");if(!t)return;var h=t.querySelector("h1"),p=t.querySelectorAll("p");' +
       'function cabe(){var ms=Array.prototype.filter.call(t.children,function(c){return c.style.flexGrow==="1";});if(ms.length&&ms.some(function(m){return m.getBoundingClientRect().height>1;}))return true;return t.scrollHeight<=t.clientHeight+Math.max(2,Math.round(t.clientHeight*0.015));}' +
-      'function ajusta(){var n=0;while(!cabe()&&n<16){h.style.fontSize=(parseFloat(h.style.fontSize)*0.94)+"px";if(n>6)for(var i=0;i<p.length;i++){p[i].style.fontSize=(parseFloat(getComputedStyle(p[i]).fontSize)*0.95)+"px";}n++;}}' +
+      // Recomeça sempre do tamanho original: se a fonte chegou depois, o texto volta ao tamanho certo (prévia = arquivo).
+      'var h0=h?h.style.fontSize:"",p0=Array.prototype.map.call(p,function(x){return x.style.fontSize;});' +
+      'function ajusta(){if(h)h.style.fontSize=h0;for(var j=0;j<p.length;j++)p[j].style.fontSize=p0[j];var n=0;while(!cabe()&&n<16){h.style.fontSize=(parseFloat(h.style.fontSize)*0.94)+"px";if(n>6)for(var i=0;i<p.length;i++){p[i].style.fontSize=(parseFloat(getComputedStyle(p[i]).fontSize)*0.95)+"px";}n++;}}' +
       'ajusta();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ajusta);})();<\/script>' + scriptDepois +
       '</body></html>';
     }
@@ -345,5 +406,21 @@
   }
 
   raiz.UnimedModelos = raiz.UnimedModelos || {};
+  function rgbaF(hex, a) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return 'rgba(236,227,217,' + a + ')';
+    var n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  /* Texto de corpo: parágrafos (linha em branco separa) e linhas "- " como tópicos. */
+  function corpoHtml(texto, px, margem, cor, TX) {
+    return String(texto).split(/\n[ \t]*\n/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p, i) {
+      var linhas = p.split('\n');
+      if (linhas.every(function (l) { return /^\s*-\s+/.test(l); })) {
+        return linhas.map(function (l) { return '<p ' + TX + ' style="margin:' + (i ? Math.round(margem * 0.5) : margem) + 'px 0 0;padding-left:1em;text-indent:-1em;font-size:' + px + 'px;line-height:1.4;color:' + cor + ';">• ' + rico(l.replace(/^\s*-\s+/, '')) + '</p>'; }).join('');
+      }
+      return '<p ' + TX + ' style="margin:' + margem + 'px 0 0;font-size:' + px + 'px;font-weight:400;line-height:1.45;color:' + cor + ';">' + rico(p.replace(/\n/g, ' ')) + '</p>';
+    }).join('');
+  }
+  raiz.UnimedPecaFixaCorpo = corpoHtml;
+
   raiz.UnimedModelos['peca-fixa'] = { render: render, decidir: decidir, slots: slots, geometria: geometria, formaImagem: formaImagem, linhaCampanha: linhaCampanha };
 })(window);

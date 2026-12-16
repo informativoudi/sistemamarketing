@@ -10,12 +10,10 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function limpar(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
   function url(base, caminho) { if (!caminho) return ''; if (/^(https?:|data:)/.test(caminho)) return caminho; return (base || '').replace(/\/?$/, '/') + caminho.replace(/^\//, ''); }
-  function puro(t) { return String(t == null ? '' : t).replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2'); }
-  function rico(t) {
-    return esc(t).replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1')
-      .replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;">$1</strong>')
-      .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
-  }
+  function puro(t) { return String(t == null ? '' : t).replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1').replace(/==([\s\S]+?)==/g, '$1').replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1').replace(/\*\*([\s\S]+?)\*\*/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2'); }
+  /* Formatação de texto (negrito, itálico, realce e cor do texto), igual em todas as peças. */
+  var REALCES = null;
+  function rico(t, forte) { return raiz.UnimedMotor.inline(t, { realces: REALCES, forte: forte }); }
   function temVerso(dados) { return /^Com verso/i.test(dados.verso || '') && (limpar(dados.versoTitulo) || limpar(dados.versoTexto)); }
 
   function decidir(formato, marca, tendencias, dados) {
@@ -108,6 +106,7 @@
 
   /* Prévia: frente e verso lado a lado. */
   function render(plano, dados, marca, opcoes) {
+    REALCES = plano.realces || null;
     if (!plano.kit) return PF().render(plano, dados, marca, opcoes);
     opcoes = opcoes || {};
     var c = marca.cores, F = marca.tipografia.familia;

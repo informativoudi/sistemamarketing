@@ -89,7 +89,7 @@
     if (!f.ativo) { $('formato-busca').value = f.nome + ' (em breve)'; fecharLista(); return; }
     $('formato-busca').value = f.nome;
     fecharLista();
-    estado.formato = await json('config/formatos/' + f.id + '.json');
+    estado.formato = comAparencia(await json('config/formatos/' + f.id + '.json'));
     estado.edicao = null; estado.editando = false;
     if (!estado.semRascunho || (estado.pedidoLink && estado.pedidoLink.p.formato !== f.id)) sairDoLink();
     $('gerar-rotulo').textContent = 'Gerar peça';
@@ -110,13 +110,66 @@
   /* Formatos com mais de um tamanho (cartaz A3/A4/A5, convite, LinkedIn…): as medidas vêm do tamanho escolhido. */
   function formatoEfetivo(dados) {
     var f = estado.formato;
-    if (!f || !f.tamanhos) return f;
-    var t = dados && dados.tamanho;
-    if (!t) { var r = document.querySelector('input[name="tamanho"]:checked'); t = r ? r.value : Object.keys(f.tamanhos)[0]; }
-    var x = f.tamanhos[t] || f.tamanhos[Object.keys(f.tamanhos)[0]];
-    var e = Object.assign({}, f, x);
-    e.quadro = x.quadro || x.largura || f.quadro;
+    if (!f) return f;
+    var e = f;
+    if (f.tamanhos) {
+      var t = dados && dados.tamanho;
+      if (!t) { var r = document.querySelector('input[name="tamanho"]:checked'); t = r ? r.value : Object.keys(f.tamanhos)[0]; }
+      var x = f.tamanhos[t] || f.tamanhos[Object.keys(f.tamanhos)[0]];
+      e = Object.assign({}, f, x);
+      e.quadro = x.quadro || x.largura || f.quadro;
+    }
+    return comMargem(e, dados && dados.margemEscala);
+  }
+  /* Margem 100%, 80% ou 50% (em qualquer peça): escala as margens do formato. */
+  function comMargem(f, escolha) {
+    var k = { '80%': 0.8, '50%': 0.5 }[escolha] || 1;
+    if (k === 1 || !f) return f;
+    var e = Object.assign({}, f);
+    if (typeof e.margem === 'number') e.margem = Math.round(e.margem * k);
+    if (e.margens) { e.margens = Object.assign({}, e.margens); Object.keys(e.margens).forEach(function (q) { if (typeof e.margens[q] === 'number') e.margens[q] = Math.round(e.margens[q] * k); }); }
+    if (e.kit) {
+      e.kit = JSON.parse(JSON.stringify(e.kit));
+      Object.keys(e.kit).forEach(function (l) { (e.kit[l] || []).forEach(function (p) { if (typeof p.margem === 'number') p.margem = Math.round(p.margem * k); }); });
+    }
+    e.escalaMargem = k;
     return e;
+  }
+
+  /* ---------- Aparência: opções que valem para todas as peças de tamanho fixo e para o kit ----------
+     Cores de fundo e do texto (paleta completa), foto de fundo liga/desliga, margem, nível do estilo
+     e texto de corpo com limite. Entram no formulário sem precisar mexer em cada arquivo de formato. */
+  function comAparencia(f) {
+    if (!f || f._aparencia) return f;
+    var modelos = ['peca-fixa', 'campanha-kit'];
+    var fixa = modelos.indexOf(f.modelo || f.id) >= 0;
+    var ids = f.campos.map(function (c) { return c.id; });
+    var nomes = ['Automática'].concat(M.PALETA.map(function (c) { return c.nome; }));
+    var amostras = {};
+    M.PALETA.forEach(function (c) { amostras[c.nome] = [c.fundo, c.texto, c.texto]; });
+    var novos = [];
+    if (fixa) {
+      // Limite do texto de corpo pelo tamanho da peça (mais área, mais texto — sem exagero).
+      var area = (f.largura || 1080) * (f.altura || 1350);
+      var max = f.kit ? 280 : Math.max(120, Math.min(520, Math.round(area / (1080 * 1350) * 260 / 10) * 10));
+      if (ids.indexOf('corpo') < 0) novos.push({ id: 'corpo', rotulo: 'Texto de corpo', tipo: 'texto-longo', max: max, linhas: 4, exemplo: 'Um parágrafo curto que completa o título.', ajuda: 'Até ' + max + ' caracteres, para a peça continuar respirando. Aparece nos níveis "Mais texto" e "Intermediário".' });
+      if (ids.indexOf('nivel') < 0) novos.push({ id: 'nivel', rotulo: 'Nível do estilo', tipo: 'escolha', opcoes: ['Intermediário', 'Minimalista', 'Mais texto'], descricoes: { 'Intermediário': 'O equilíbrio: título, apoio e alguns elementos', 'Minimalista': 'Título e um destaque pontual, muito respiro, sem grafismos', 'Mais texto': 'Título menor e espaço para o texto de corpo e os tópicos' } });
+      if (ids.indexOf('fotoFundo') < 0) novos.push({ id: 'fotoFundo', rotulo: 'Foto de fundo', tipo: 'escolha', opcoes: ['Sem foto de fundo', 'Foto de fundo'], descricoes: { 'Sem foto de fundo': 'A foto (se tiver) fica no quadro dela', 'Foto de fundo': 'A primeira foto escolhida cobre a peça, com a cor de fundo por cima para o texto ler bem' } });
+      if (ids.indexOf('corFundo') < 0) novos.push({ id: 'corFundo', rotulo: 'Cor de fundo', tipo: 'escolha', opcoes: nomes, amostras: amostras, descricoes: Object.assign({ 'Automática': 'A do estilo escolhido' }, nomesDesc()) });
+      if (ids.indexOf('corTexto') < 0) novos.push({ id: 'corTexto', rotulo: 'Cor do texto', tipo: 'escolha', opcoes: nomes, amostras: amostras, descricoes: Object.assign({ 'Automática': 'A que lê melhor sobre o fundo' }, nomesDesc()) });
+    }
+    if (ids.indexOf('margemEscala') < 0 && (f.largura || f.kit || f.tamanhos)) novos.push({ id: 'margemEscala', rotulo: 'Margens', tipo: 'escolha', opcoes: ['100%', '80%', '50%'], descricoes: { '100%': 'A margem padrão da peça', '80%': 'Um pouco mais de área para o conteúdo', '50%': 'Conteúdo mais perto da borda (área segura mínima)' } });
+    if (!novos.length) return f;
+    var e = Object.assign({}, f, { _aparencia: true, campos: f.campos.concat(novos), secoes: (f.secoes || []).map(function (s) { return Object.assign({}, s, { campos: s.campos.slice() }); }) });
+    // Texto de corpo logo depois do subtítulo.
+    if (novos.some(function (c) { return c.id === 'corpo'; })) {
+      var sc = e.secoes.filter(function (s) { return s.campos.indexOf('subtitulo') >= 0; })[0] || e.secoes[0];
+      if (sc) sc.campos.splice(Math.max(0, sc.campos.indexOf('subtitulo') + 1), 0, 'corpo');
+    }
+    var resto = novos.map(function (c) { return c.id; }).filter(function (id) { return id !== 'corpo'; });
+    if (resto.length && e.secoes.length) e.secoes.push({ id: 'aparencia', nome: 'Aparência', campos: resto, vazio: 'Automática · margem 100%' });
+    return e;
+    function nomesDesc() { var d = {}; M.PALETA.forEach(function (c) { d[c.nome] = c.fundo; }); return d; }
   }
   function decidir(dados) {
     var md = modelo(), f = formatoEfetivo(dados);
@@ -132,7 +185,22 @@
   }
 
   /* ---------- Quem está pedindo (fica guardado no aparelho) ---------- */
+  /* A plataforma é só do time de Design: quem gera é quem está logado.
+     Nome e área vêm do login; a tela "Quem está pedindo?" e o e-mail saíram. */
+  var AREA_DESIGN = 'Marketing e Comunicação';
+  function quemDoLogin() {
+    var s = (window.UnimedAcesso && window.UnimedAcesso.sessao && window.UnimedAcesso.sessao()) || {};
+    var nome = s.nome || s.usuario || 'Time de Design';
+    $('f-solicitante').value = nome;
+    var area = $('f-area');
+    var op = Array.prototype.filter.call(area.options, function (o) { return /marketing/i.test(o.value); })[0];
+    if (!op) { op = el('option', { value: AREA_DESIGN, texto: AREA_DESIGN }); area.appendChild(op); }
+    area.value = op.value;
+  }
   function mostrarQuem(compacto) {
+    quemDoLogin();
+    $('ola').hidden = true; $('quem').hidden = true; $('boasvindas').hidden = true;
+    return;
     var nome = M.limpar($('f-solicitante').value), area = $('f-area').value;
     $('quem-nome').textContent = nome; $('quem-area').textContent = area;
     $('ola-nome').textContent = nome.split(/\s+/)[0] || nome; $('ola-area').textContent = area;
@@ -314,16 +382,20 @@
     if (cont) rotulo.appendChild(cont);
     caixa.appendChild(rotulo);
     var barraFmt = null;
-    if (c.formatacao && window.UnimedFormatacao) {
+    // Negrito, itálico, realce e cor do texto em todos os campos de texto (box nos de texto longo).
+    // Ficam de fora só os que não são texto corrido: links, datas, local, botão e chapéu.
+    var fmt = c.formatacao != null ? c.formatacao
+      : (c.tipo === 'texto-longo' ? true : c.tipo === 'texto' && !/link|url|email|local|hora|data|cta|chamada|botao|cabecalho|chapeu|nominacao|dono|versao|selo|assinatura/i.test(c.id) ? 'simples' : false);
+    if (fmt && window.UnimedFormatacao) {
       caixa.classList.add('com-formatacao');
-      barraFmt = window.UnimedFormatacao.barra(entrada, realcesResolvidos(), c.formatacao === true ? 'completo' : c.formatacao, { lista: c.formatacao === true, titulos: !!c.titulos });
+      barraFmt = window.UnimedFormatacao.barra(entrada, realcesResolvidos(), fmt === true ? 'completo' : fmt, { lista: fmt === true, titulos: !!c.titulos });
       caixa.appendChild(barraFmt);
     }
     if (c.blocos) caixa.appendChild(barraBlocos(entrada));
     caixa.appendChild(entrada);
     // Editor visual: o texto aparece formatado e os códigos ficam escondidos.
     if (barraFmt && window.UnimedEditor) {
-      var ev = window.UnimedEditor.criar(entrada, { realces: realcesResolvidos(), box: c.formatacao === true && entrada.tagName === 'TEXTAREA', titulos: !!c.titulos, boxPadrao: 'verde' });
+      var ev = window.UnimedEditor.criar(entrada, { realces: realcesResolvidos(), box: fmt === true && entrada.tagName === 'TEXTAREA', titulos: !!c.titulos, boxPadrao: 'verde' });
       var bCod = el('button', { type: 'button', 'class': 'fmt-btn fmt-codigo', 'aria-pressed': 'false', title: 'Mostrar o texto com as marcas (para quem prefere digitar os códigos)' }, ['Ver códigos']);
       bCod.addEventListener('mousedown', function (e) { e.preventDefault(); });
       bCod.addEventListener('click', function () {
@@ -936,7 +1008,7 @@
       if (s.fixa) {
         caixa.appendChild(el('div', { 'class': 'secao fixa', 'data-secao': s.id }, [corpo]));
       } else {
-        caixa.appendChild(el('details', { 'class': 'secao', 'data-secao': s.id, 'data-vazio': s.vazio || 'Opcional' }, [
+        caixa.appendChild(el('details', { 'class': 'secao', 'data-secao': s.id, 'data-vazio': s.vazio || 'Opcional', open: !!s.aberta }, [
           el('summary', {}, [el('span', { 'class': 'secao-nome', texto: s.nome }), el('span', { 'class': 'secao-resumo' })]),
           corpo
         ]));
@@ -997,6 +1069,34 @@
     var pos = el('span', { 'class': 'ajuda' });
     refs.push(function () { var a = atual(); pos.textContent = (a.dx || a.dy) ? 'Deslocado ' + Math.abs(a.dy || 0) + (a.dy < 0 ? ' para cima' : a.dy > 0 ? ' para baixo' : '') + (a.dx ? ', ' + Math.abs(a.dx) + (a.dx < 0 ? ' à esquerda' : ' à direita') : '') + '. O texto nunca sai da área segura.' : 'O texto anda dentro da área segura da peça, sem encostar na logo.'; });
     box.appendChild(el('div', { 'class': 'campo largo' }, [el('span', { 'class': 'rot', texto: 'Mover o texto' }), setas, pos]));
+    // Variação desta peça: textos, estilo, nível, cores e margem só nela (o resto do kit segue igual).
+    if (pecas.length) {
+      var porId2 = {}; estado.formato.campos.forEach(function (c) { porId2[c.id] = c; });
+      var vari = el('fieldset', { 'class': 'variacao-peca', hidden: true }, [el('legend', { texto: 'Variação só desta peça' }), el('p', { 'class': 'ajuda', texto: 'Deixe em branco para usar o mesmo do kit. Vale só para a peça escolhida acima.' })]);
+      var campoV = function (id, rot, tipo, opcoes) {
+        var idc = 'aj-v-' + id, ent;
+        if (tipo === 'select') ent = el('select', { id: idc }, [el('option', { value: '', texto: 'Igual ao kit' })].concat((opcoes || []).map(function (o) { return el('option', { value: o, texto: o }); })));
+        else ent = el(tipo === 'longo' ? 'textarea' : 'input', tipo === 'longo' ? { id: idc, rows: 3, placeholder: 'Igual ao kit' } : { id: idc, type: 'text', placeholder: 'Igual ao kit' });
+        ent.addEventListener('input', function () {
+          var a = atual(); a.campos = a.campos || {};
+          if (ent.value) a.campos[id] = ent.value; else delete a.campos[id];
+          if (!Object.keys(a.campos).length) delete a.campos;
+          resumir(); agendarPrevia();
+        });
+        refs.push(function () { var a = alvo === 'todas' ? {} : (estado.ajustes.porPeca[alvo] || {}); ent.value = (a.campos || {})[id] || ''; });
+        vari.appendChild(el('div', { 'class': 'campo' }, [el('label', { 'for': idc, texto: rot }), ent]));
+      };
+      campoV('titulo', 'Título desta peça', 'texto');
+      campoV('subtitulo', 'Subtítulo desta peça', 'texto');
+      campoV('corpo', 'Texto de corpo desta peça', 'longo');
+      campoV('chamada', 'Chamada (botão) desta peça', 'texto');
+      if (porId2.estilo) campoV('estilo', 'Estilo desta peça', 'select', porId2.estilo.opcoes);
+      if (porId2.nivel) campoV('nivel', 'Nível desta peça', 'select', porId2.nivel.opcoes);
+      if (porId2.corFundo) campoV('corFundo', 'Cor de fundo desta peça', 'select', porId2.corFundo.opcoes.filter(function (o) { return o !== 'Automática'; }));
+      if (porId2.margemEscala) campoV('margemEscala', 'Margem desta peça', 'select', porId2.margemEscala.opcoes);
+      refs.push(function () { vari.hidden = alvo === 'todas'; });
+      box.appendChild(vari);
+    }
     var zerar = el('button', { type: 'button', 'class': 'btn-mini' }, ['Voltar ao automático']);
     zerar.addEventListener('click', function () { if (alvo === 'todas') estado.ajustes.todas = {}; else delete estado.ajustes.porPeca[alvo]; mudou(); });
     box.appendChild(el('div', { 'class': 'campo largo' }, [zerar]));
@@ -1168,8 +1268,19 @@
     // Altura do conteúdo (o body), não da janela: senão a prévia herda a altura da peça anterior.
     var h = doc.body ? Math.max(doc.body.scrollHeight, doc.body.offsetHeight) : doc.documentElement.scrollHeight;
     var s = Math.min(1, palco.clientWidth / LARGURA_QUADRO);
+    // Peça de tamanho fixo (story, cartaz, post…): cabe inteira na tela, sem rolar dentro da prévia
+    // e sem nada por cima. Documentos (cartilha, apresentação, e-mail) continuam rolando.
+    var fe = formatoEfetivo() || estado.formato;
+    var md = estado.formato.modelo || estado.formato.id;
+    var fixa = fe.largura && fe.altura && !/^(cartilha|apresentacao|email-marketing|campanha-kit|comunicado)$/.test(md) && !(estado.ultimoPlano && estado.ultimoPlano.kit);
+    if (fixa) {
+      var cab = $('painel-previa').querySelector('.cabeca'), dec = $('decisao');
+      var disp = window.innerHeight - 64 - (cab ? cab.offsetHeight : 0) - (dec ? dec.offsetHeight : 0) - 70;
+      if (window.innerWidth > 1080 && disp > 280) s = Math.min(s, disp / h);
+    }
     q.style.height = h + 'px';
     q.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+    q.style.marginLeft = fixa ? Math.max(0, Math.floor((palco.clientWidth - LARGURA_QUADRO * s) / 2)) + 'px' : '';
     palco.style.height = Math.ceil(h * s) + 'px';
   }
 
@@ -1274,7 +1385,7 @@
     if (primeiro) { mudarAba('editar'); primeiro.focus(); }
   }
 
-  function precisaEmail() { return R.central(estado.sistema.registro || {}); }
+  function precisaEmail() { return false; } // sem aprovação por e-mail: a plataforma é do time de Design
   function emailValido(v) { return /^[^\s@<>"',;]{1,80}@[^\s@<>"',;]{1,120}\.[a-z]{2,}$/i.test(M.limpar(v || '')); }
 
   function proximoCodigo() {
@@ -1289,8 +1400,7 @@
     var extras = [];
     var nome = M.limpar($('f-solicitante').value);
     var area = $('f-area').value;
-    if (!nome) extras.push({ campo: 'solicitante', msg: 'Informe seu nome.' });
-    if (!area) extras.push({ campo: 'area', msg: 'Selecione seu setor.' });
+    if (!nome || !area) { quemDoLogin(); nome = M.limpar($('f-solicitante').value); area = $('f-area').value; }
     var email = M.limpar($('f-email').value).toLowerCase();
     if (precisaEmail() && !emailValido(email)) extras.push({ campo: 'email', msg: email ? 'Confira o e-mail: ele recebe o aviso da aprovação.' : 'Informe seu e-mail corporativo para receber a aprovação.' });
     mostrarMensagens(res, extras);
@@ -1330,7 +1440,9 @@
         ciclo_tendencias: estado.tendencias.ciclo
       };
       var falha = null, resp = null;
-      try { resp = await R.salvar(estado.sistema.registro, registro, estado.ajusteToken ? { token: estado.ajusteToken } : null); }
+      // Com o passe do login, a peça entra aprovada: quem gera é do time de Design.
+      var passe = estado.ajusteToken || lerSessaoPainel().token || null;
+      try { resp = await R.salvar(estado.sistema.registro, registro, passe ? { token: passe } : null); }
       catch (e) { falha = e; }
       estado.ultimoStatus = resp ? resp.status : ''; estado.ultimoT = resp ? resp.t : '';
       if (resp && resp.t && !estado.ajusteToken) A.guardarMinha({ codigo: codigo, t: resp.t, titulo: M.limpar(dados.titulo), formato: estado.formato.nome, criado_em: registro.criado_em });
@@ -1355,6 +1467,14 @@
   /* Downloads permitidos para o formato (config "exportar"). HTML só onde vale (e-mail). */
   /* Kit de campanha: cada peça com os seus downloads, mais o kit inteiro num .zip. */
   var ROTULOS_KIT = { png: 'PNG', jpg: 'JPG', pdf: 'PDF', html: 'HTML', pptx: 'PowerPoint', docx: 'Word', htmlpagina: 'HTML' };
+  /* Toda peça baixa em PNG, PDF, PowerPoint, Word e HTML (além do que o formato já tinha, como JPG).
+     E-mail já tem o próprio HTML, então não ganha o "HTML de página". */
+  var TODOS_FORMATOS = ['png', 'pdf', 'pptx', 'docx', 'htmlpagina'];
+  function comTodos(lista, temHtml) {
+    var r = (lista || []).slice();
+    TODOS_FORMATOS.forEach(function (t) { if (r.indexOf(t) < 0 && !(t === 'htmlpagina' && (temHtml || r.indexOf('html') >= 0))) r.push(t); });
+    return r;
+  }
   function montarDownloadsKit() {
     $('acoes-html').hidden = true;
     var grupo = $('exportar-grupo'); grupo.textContent = '';
@@ -1375,7 +1495,7 @@
     }
     var lista = el('ul', { 'class': 'kit-lista' });
     estado.ultimoPlano.pecas.forEach(function (p) {
-      var botoes = p.exportar.map(function (t) {
+      var botoes = comTodos(p.exportar, p.tipo === 'email').map(function (t) {
         var b = el('button', { type: 'button', 'class': 'btn-mini', 'data-exportar': t, 'data-peca': p.id, 'aria-label': 'Baixar ' + p.nome + ' em ' + (ROTULOS_KIT[t] || t) }, [ROTULOS_KIT[t] || t.toUpperCase()]);
         b.addEventListener('click', exportarKit);
         return b;
@@ -1408,7 +1528,7 @@
     if (estado.ultimoPlano && estado.ultimoPlano.kit) return montarDownloadsKit();
     var html = exporta('html');
     $('acoes-html').hidden = !html;
-    var tipos = (fe.exportar || ['html', 'png', 'pdf', 'pptx']).filter(function (t) { return t !== 'html'; });
+    var tipos = comTodos((fe.exportar || ['html', 'png', 'pdf', 'pptx']).filter(function (t) { return t !== 'html'; }), html);
     var grupo = $('exportar-grupo'); grupo.textContent = '';
     tipos.forEach(function (t, i) {
       var b = el('button', { type: 'button', 'class': html ? 'btn-mini' : (i === 0 ? 'btn primario' : 'btn secundario'), 'data-exportar': t }, [ROTULOS[t] || t.toUpperCase()]);
@@ -1430,7 +1550,8 @@
     montarDownloads();
     var central = R.central(estado.sistema.registro || {});
     // Com aprovação: os arquivos só saem depois que o Marketing aprova.
-    var bloqueado = central && (!!falha || estado.ultimoStatus === 'aguardando');
+    // Sem etapa de aprovação: os arquivos saem na hora, mesmo se o registro falhar.
+    var bloqueado = false;
     $('baixar-area').hidden = bloqueado;
     montarStatus(falha);
     $('codigo').textContent = estado.ultimoCodigo;
@@ -1828,7 +1949,8 @@
     }
     var quem = ler(CHAVE_QUEM);
     if (quem) { $('f-solicitante').value = quem.nome || ''; if (validos.indexOf(quem.area) >= 0) area.value = quem.area; $('f-email').value = quem.email || ''; }
-    $('email-caixa').hidden = !precisaEmail();
+    $('email-caixa').hidden = true;
+    quemDoLogin();
     $('form-quem').addEventListener('submit', continuarBoasVindas);
     $('quem-trocar').addEventListener('click', function () { mostrarQuem(false); });
     $('ola-trocar').addEventListener('click', function () { mostrarQuem(false); });
@@ -1850,7 +1972,12 @@
       atalhos.appendChild(b);
     });
 
-    montarCampanhas();
+    // "Campanhas do ano" saiu da tela inicial: as campanhas ficam na nuvem (Kit de campanha).
+    $('campanhas-ano').hidden = true;
+    // Logos para baixar: carrega a lista na primeira vez que abrir.
+    $('logos-inicio').addEventListener('toggle', function () {
+      if (this.open && !this.dataset.pronto && window.UnimedLogos) { this.dataset.pronto = '1'; window.UnimedLogos.montar($('logos-inicio-lista')); }
+    });
 
     var busca = $('formato-busca');
     busca.addEventListener('focus', mostrarLista);

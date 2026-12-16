@@ -1,0 +1,53 @@
+{
+  "_sobre": "Logos para baixar (Núcleo da Marca e tela de criação). Para incluir um logo: ponha os arquivos em assets/logos/ e acrescente um item aqui. Nunca incluir a versão de box branco da Unimed (regra fixa da marca).",
+  "logos": [
+    {
+      "nome": "Unimed Uberlândia",
+      "uso": "Comunicação externa. Sempre a original: box verde, letras brancas.",
+      "fundo": "claro",
+      "previa": "assets/logos/unimed-box.svg",
+      "arquivos": [
+        { "rotulo": "SVG", "caminho": "assets/logos/unimed-box.svg" },
+        { "rotulo": "PNG", "caminho": "assets/logos/unimed-box.png" }
+      ]
+    },
+    {
+      "nome": "Unimed Uberlândia · sem contorno",
+      "uso": "Box verde sem o filete branco, para fundos claros.",
+      "fundo": "claro",
+      "previa": "assets/logos/unimed-box-verde.svg",
+      "arquivos": [
+        { "rotulo": "SVG", "caminho": "assets/logos/unimed-box-verde.svg" },
+        { "rotulo": "PNG", "caminho": "assets/logos/unimed-box-verde.png" }
+      ]
+    },
+    {
+      "nome": "Grupo Unimed Uberlândia",
+      "uso": "Comunicação interna, eventos e vagas. Versão para fundo claro.",
+      "fundo": "claro",
+      "previa": "assets/logos/grupo-verde.svg",
+      "arquivos": [
+        { "rotulo": "SVG", "caminho": "assets/logos/grupo-verde.svg" },
+        { "rotulo": "PNG", "caminho": "assets/logos/grupo-verde.png" }
+      ]
+    },
+    {
+      "nome": "Grupo Unimed Uberlândia · negativo",
+      "uso": "Para fundos escuros (petróleo, verde, fotos escuras).",
+      "fundo": "escuro",
+      "previa": "assets/logos/grupo-branco.png",
+      "arquivos": [
+        { "rotulo": "PNG", "caminho": "assets/logos/grupo-branco.png" }
+      ]
+    },
+    {
+      "nome": "Pinheiro",
+      "uso": "Símbolo, em branco, para marca-d'água e grafismos sobre fundo escuro.",
+      "fundo": "escuro",
+      "previa": "assets/logos/pinheiro-branco.png",
+      "arquivos": [
+        { "rotulo": "PNG", "caminho": "assets/logos/pinheiro-branco.png" }
+      ]
+    }
+  ]
+}

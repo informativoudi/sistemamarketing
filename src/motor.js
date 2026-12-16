@@ -29,10 +29,65 @@
   function semMarcas(texto) {
     return String(texto == null ? '' : texto)
       .replace(/(^|\n)[ \t]*>>(?:\([a-z0-9-]+\))?[ \t]*/gi, '$1')
+      .replace(/\^\^\([a-z0-9-]+\)([\s\S]+?)\^\^/gi, '$1')
       .replace(/==\([a-z0-9-]+\)([\s\S]+?)==/gi, '$1')
       .replace(/==([\s\S]+?)==/g, '$1')
       .replace(/\*\*([\s\S]+?)\*\*/g, '$1')
       .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1$2');
+  }
+
+  /* ---------- Paleta completa (formulários, realce, cor do texto, fundo) ----------
+     Cores oficiais (MS.138) + as da Key Art 2027. Cada cor traz o texto que fica legível sobre ela. */
+  var PALETA = [
+    { id: 'verde', nome: 'Verde Unimed', fundo: '#00995d', texto: '#ffffff' },
+    { id: 'petroleo', nome: 'Verde petróleo', fundo: '#004e4c', texto: '#ffffff' },
+    { id: 'citrico', nome: 'Verde cítrico', fundo: '#b1d34b', texto: '#004e4c' },
+    { id: 'laranja', nome: 'Laranja', fundo: '#f47920', texto: '#ffffff' },
+    { id: 'amarelo', nome: 'Amarelo', fundo: '#ffe596', texto: '#004e4c' },
+    { id: 'verde-claro', nome: 'Verde claro', fundo: '#cde3bb', texto: '#004e4c' },
+    { id: 'azul', nome: 'Azul', fundo: '#a4d8de', texto: '#004e4c' },
+    { id: 'rosa', nome: 'Rosa', fundo: '#f1cdcd', texto: '#004e4c' },
+    { id: 'terra', nome: 'Terra', fundo: '#d2a494', texto: '#004e4c' },
+    { id: 'areia', nome: 'Areia', fundo: '#ece3d9', texto: '#004e4c' },
+    { id: 'branco', nome: 'Branco', fundo: '#ffffff', texto: '#004e4c' },
+    { id: 'grafite', nome: 'Grafite', fundo: '#3c3c3b', texto: '#ffffff' }
+  ];
+  function corDaPaleta(id) {
+    if (!id) return null;
+    var p = PALETA.filter(function (x) { return x.id === id || x.nome === id; })[0];
+    if (p) return p;
+    if (/^#[0-9a-f]{6}$/i.test(id)) return { id: id, nome: id, fundo: id, texto: luz(id) < 0.55 ? '#ffffff' : '#004e4c' };
+    return null;
+  }
+  function luz(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return 1;
+    var n = parseInt(m[1], 16);
+    return 0.299 * (n >> 16) / 255 + 0.587 * (n >> 8 & 255) / 255 + 0.114 * (n & 255) / 255;
+  }
+  function escHtml(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  /* Texto com formatação → HTML (para todas as peças):
+     **negrito**  *itálico*  ==(cor)realce==  ^^(cor)cor do texto^^
+     op.realces: lista {id, fundo, texto} do formato (senão, a paleta completa).
+     op.forte: cor do negrito (opcional). op.semRealce: tira o realce (ex.: dentro de um box). */
+  function inline(t, op) {
+    op = op || {};
+    var lista = (op.realces && op.realces.length ? op.realces : []).concat(PALETA);
+    var acha = function (id) { return lista.filter(function (x) { return x.id === id; })[0] || corDaPaleta(id) || lista[0]; };
+    var h = escHtml(String(t == null ? '' : t).replace(/(^|\n)[ \t]*>>(?:\([a-z0-9-]+\))?[ \t]*/gi, '$1'));
+    h = h.replace(/==\(([a-z0-9-]+)\)([\s\S]+?)==|==([\s\S]+?)==/gi, function (m, id, a, b) {
+      if (op.semRealce) return a || b;
+      var r = acha(id || (op.realcePadrao || ''));
+      return '<span style="background-color:' + r.fundo + ';color:' + r.texto + ';border-radius:999px;padding:0 .26em;-webkit-box-decoration-break:clone;box-decoration-break:clone;">' + (a || b) + '</span>';
+    });
+    h = h.replace(/\^\^\(([a-z0-9-]+)\)([\s\S]+?)\^\^/gi, function (m, id, x) {
+      var r = acha(id);
+      // Cor do texto: usa a cor "de fundo" da paleta como cor da letra.
+      return '<span style="color:' + (r.id === 'branco' ? '#ffffff' : r.fundo) + ';">' + x + '</span>';
+    });
+    h = h.replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="font-weight:800;' + (op.forte ? 'color:' + op.forte + ';' : '') + '">$1</strong>')
+      .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em style="font-style:italic;">$2</em>');
+    return h;
   }
 
   function contar(texto) {
@@ -348,7 +403,7 @@
     return 'UNI-' + sigla + '-' + ano + '-' + base + sorte;
   }
 
-  var api = { limpar: limpar, semMarcas: semMarcas, partesDoBox: partesDoBox, contar: contar, dividirTexto: dividirTexto, revisarLinguagem: revisarLinguagem, lerData: lerData, validar: validar, decidir: decidir, gerarCodigo: gerarCodigo, tendenciasAtivas: tendenciasAtivas };
+  var api = { PALETA: PALETA, corDaPaleta: corDaPaleta, inline: inline, luz: luz, limpar: limpar, semMarcas: semMarcas, partesDoBox: partesDoBox, contar: contar, dividirTexto: dividirTexto, revisarLinguagem: revisarLinguagem, lerData: lerData, validar: validar, decidir: decidir, gerarCodigo: gerarCodigo, tendenciasAtivas: tendenciasAtivas };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.UnimedMotor = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,6 +1,8 @@
 /* ============================================================
    Área restrita · senha do Marketing
-   Painel, Núcleo da Marca e Radar pedem a senha do Marketing.
+   Todas as telas pedem login (a plataforma é do time de Design).
+   Quem administra (Joander e Camila) libera as telas de cada pessoa;
+   a criação de peças é de todos.
    Cada pessoa entra com usuário e senha, conferidos pela API do
    Cloudflare (worker/unimed-pecas.js). O acesso fica guardado só neste navegador.
    No computador local (localhost) abre sem senha, para testes.
@@ -30,14 +32,14 @@
     var r = await fetch(api() + '/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario: usuario, senha: senha }) });
     var d = {}; try { d = await r.json(); } catch (e) { d = {}; }
     if (!r.ok) throw new Error(d.erro || ('Não consegui conferir o acesso (' + r.status + ').'));
-    return { token: d.token, expira: d.expira, usuario: d.usuario || '', nome: d.nome || d.usuario || '', admin: !!d.admin };
+    return { token: d.token, expira: d.expira, usuario: d.usuario || '', nome: d.nome || d.usuario || '', admin: !!d.admin, telas: d.telas || null };
   }
   async function sessaoValida() {
     var r = await fetch(api() + '/sessao', { headers: { Authorization: 'Bearer ' + memoria.token } });
     if (r.status === 401) return false;
     if (!r.ok) throw new Error('Sem conexão com o registro (' + r.status + ').');
     var d = await r.json();
-    gravar(Object.assign({}, memoria, { nome: d.nome, admin: !!d.admin }));
+    gravar(Object.assign({}, memoria, { nome: d.nome, admin: !!d.admin, telas: d.telas || null }));
     return true;
   }
 
@@ -80,7 +82,7 @@
       ]),
       el('ul', { 'class': 'portao-lista' }, [
         lado('Estúdio de peças', 'Campanhas, apresentações, e-mails e documentos.'),
-        lado('Painel', 'Todos os pedidos de peças, por área e data.'),
+        lado('Painel', 'Todas as peças geradas, por pessoa e data.'),
         lado('Núcleo da Marca', 'Cores, fontes, logos e regras.'),
         lado('Radar', 'As tendências e o Key Art do ano.')
       ]),
@@ -145,22 +147,36 @@
     if (mensagem) lado2.appendChild(el('p', { 'class': 'alerta ' + (mensagem.aviso ? 'aviso' : 'erro'), role: 'status', texto: mensagem.texto }));
     lado2.appendChild(el('div', { 'class': 'portao-rodape' }, [
       /\/(index\.html)?$/.test(location.pathname) ? null : el('a', { href: 'index.html', texto: '← Voltar para o Estúdio' }),
-      el('span', { texto: 'Esqueceu a senha? Fale com o Marketing.' })
+      el('span', { texto: 'Esqueceu a senha? Fale com Joander ou Camila.' })
     ]));
 
     caixa.appendChild(el('div', { 'class': 'portao-moldura' }, [marca, lado2]));
   }
 
-  function montarMenu(atual) {
+  /* Telas do sistema. "criar" é de todos; as outras, o administrador libera por pessoa
+     (página Acessos). Administradores (Joander e Camila) veem todas. */
+  var TELAS = [
+    { id: 'criar', href: 'index.html', nome: 'Criar peça' },
+    { id: 'painel', href: 'painel.html', nome: 'Painel' },
+    { id: 'nucleo', href: 'nucleo.html', nome: 'Núcleo da Marca' },
+    { id: 'radar', href: 'radar.html', nome: 'Radar' }
+  ];
+  var TELA_DA_PAGINA = { 'index.html': 'criar', 'painel.html': 'painel', 'nucleo.html': 'nucleo', 'radar.html': 'radar', 'acessos.html': 'acessos' };
+  function pode(tela, local) {
+    if (local || !tela || tela === 'criar') return true;
+    if (memoria && memoria.admin) return true;
+    if (tela === 'acessos') return false;
+    return !!(memoria && Array.isArray(memoria.telas) && memoria.telas.indexOf(tela) >= 0);
+  }
+
+  function montarMenu(atual, local) {
     var nav = document.getElementById('menu-restrito');
     if (!nav) return;
     nav.textContent = '';
-    nav.appendChild(el('a', { href: 'index.html', texto: 'Criar peça' }));
-    var ac = el('a', { href: 'index.html?pagina=campanhas', texto: 'Campanhas' });
-    if (/[?&]pagina=campanhas/.test(location.search)) ac.setAttribute('aria-current', 'page');
-    nav.appendChild(ac);
-    var itens = [['painel.html', 'Painel'], ['mudancas.html', 'Pedidos de mudança'], ['atualizar.html', 'Atualizar peças'], ['nucleo.html', 'Núcleo da Marca'], ['radar.html', 'Radar']];
-    if (memoria && memoria.admin) itens.push(['acessos.html', 'Acessos']);
+    var itens = TELAS.filter(function (t) { return pode(t.id, local); }).map(function (t) { return [t.href, t.nome]; });
+    if (local || (memoria && memoria.admin)) itens.push(['acessos.html', 'Acessos']);
+    // Uma tela só (criação): o menu mostra só quem está e o sair.
+    if (itens.length === 1) itens = [];
     itens.forEach(function (i) {
       var a = el('a', { href: i[0], texto: i[1] });
       if (i[0] === atual) a.setAttribute('aria-current', 'page');
@@ -176,8 +192,12 @@
     conteudo.hidden = true;
     await carregarSistema();
     var liberar = function (local) {
+      if (!pode(TELA_DA_PAGINA[opcoes.pagina], local)) {
+        montarMenu(opcoes.pagina, local);
+        return telaPortao({ aviso: true, texto: 'Esta tela não está liberada para o seu usuário. Peça a Joander ou Camila para liberar em Acessos.' }, false);
+      }
       document.getElementById('portao').hidden = true;
-      montarMenu(opcoes.pagina);
+      montarMenu(opcoes.pagina, local);
       conteudo.hidden = false;
       return opcoes.aoLiberar({ token: memoria && memoria.token, admin: !!(local || (memoria && memoria.admin)), usuario: memoria && memoria.usuario, nome: memoria && memoria.nome, local: !!local, sistema: sistema });
     };
@@ -200,5 +220,5 @@
 
   function sistemaAtual() { return sistema; }
 
-  raiz.UnimedAcesso = { api: api, proteger: proteger, carregarSistema: carregarSistema, sair: sair, el: el, sistema: sistemaAtual, ehLocal: ehLocal };
+  raiz.UnimedAcesso = { TELAS: TELAS, pode: pode, sessao: function () { return memoria; }, api: api, proteger: proteger, carregarSistema: carregarSistema, sair: sair, el: el, sistema: sistemaAtual, ehLocal: ehLocal };
 })(window);
